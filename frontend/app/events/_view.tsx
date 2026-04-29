@@ -160,14 +160,12 @@ function EventCard({ event }: { event: NazobuEvent }) {
       )}
 
       <div className="px-4 pt-4 pb-4">
-        <button
-          type="button"
-          disabled
-          className="inline-flex h-11 w-full cursor-not-allowed items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 text-sm font-semibold text-zinc-500"
-          aria-label="チケットを登録（準備中）"
+        <Link
+          href={`/events/${event.id}/tickets/new`}
+          className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-zinc-200 bg-white px-4 text-sm font-semibold text-emerald-700 hover:bg-zinc-50"
         >
-          チケットを登録（準備中）
-        </button>
+          この公演のチケットを登録
+        </Link>
       </div>
     </li>
   );
