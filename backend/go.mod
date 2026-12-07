@@ -4,10 +4,10 @@ go 1.27.4
 
 require (
 	connectrpc.com/connect v1.21.1
-	github.com/coreos/go-oidc/v3 v3.21.0
-	github.com/go-sql-driver/mysql v1.10.2
+	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/uuid v1.6.0
-	github.com/modelcontextprotocol/go-sdk v1.8.0
+	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/net v0.63.0
 	golang.org/x/oauth2 v0.38.0
