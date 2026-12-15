@@ -2,8 +2,7 @@ package logging
 
 import (
 	"log/slog"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // ID は value が UUID なら正規化して出力し、それ以外は "invalid" に置き換える。
