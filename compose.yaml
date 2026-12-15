@@ -51,7 +51,7 @@ services:
       start_period: 30s
 
   backend:
-    image: mirror.gcr.io/golang:1.27.4
+    image: mirror.gcr.io/golang:1.27.5
     working_dir: /app
     command: >-
       sh -c "go install github.com/sqldef/sqldef/v3/cmd/mysqldef@v3.11.31
@@ -95,7 +95,7 @@ services:
       - db
 
   frontend:
-    image: mirror.gcr.io/node:26.14.0-bookworm-slim
+    image: mirror.gcr.io/node:26.15.0-bookworm-slim
     working_dir: /app
     command: sh -c "npm install && npm run dev -- --hostname 0.0.0.0"
     environment:
@@ -115,7 +115,7 @@ services:
   # proto からのコード生成。通常の `docker compose up` では起動しない（docker compose run で個別に実行する）。
   # 生成物が root 所有にならないよう --user 付きで実行する想定で、キャッシュは /tmp 配下へ逃がす。
   codegen-go:
-    image: mirror.gcr.io/golang:1.27.4
+    image: mirror.gcr.io/golang:1.27.5
     profiles:
       - codegen
     working_dir: /workspace
@@ -128,7 +128,7 @@ services:
       - .:/workspace
 
   codegen-es:
-    image: mirror.gcr.io/node:26.14.0-bookworm-slim
+    image: mirror.gcr.io/node:26.15.0-bookworm-slim
     profiles:
       - codegen
     working_dir: /workspace
