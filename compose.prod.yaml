@@ -16,6 +16,10 @@
 services:
   mysql:
     restart: unless-stopped
+    # 5 秒間隔だと mysqladmin の起動コストでアイドル時も CPU を常時消費するため延ばす。
+    # 初回チェックも interval 経過後なので、deploy 時の backend 起動は最大 60 秒遅れる。
+    healthcheck:
+      interval: 60s
 
   backend:
     # bind mount は維持。起動時に build → 実行に切り替える。
