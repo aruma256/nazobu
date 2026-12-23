@@ -104,6 +104,36 @@ func TestFetchClientMetadata(t *testing.T) {
 	})
 }
 
+func TestResolveClientMetadataStaticClient(t *testing.T) {
+	srv := NewServer(nil, http.DefaultClient, testBaseURL, false)
+
+	meta, err := srv.resolveClient(context.Background(), "muse")
+	if err != nil {
+		t.Fatalf("resolveClient(muse): %v", err)
+	}
+	if meta.ClientID != "muse" {
+		t.Errorf("ClientID = %q", meta.ClientID)
+	}
+	if uri := "https://agent.meta.ai/api/hatch/oauth/callback"; !redirectURIAllowed(meta, uri) {
+		t.Errorf("redirectURIAllowed(%q) = false, 許可されるべき", uri)
+	}
+	for _, uri := range []string{
+		"https://muse.ai/api/hatch/oauth/callback",
+		"https://agent.meta.ai/api/hatch/oauth/callback/x",
+		"http://localhost:3118/callback",
+	} {
+		if redirectURIAllowed(meta, uri) {
+			t.Errorf("redirectURIAllowed(%q) = true, 拒否されるべき", uri)
+		}
+	}
+
+	for _, clientID := range []string{"unknown", "Muse"} {
+		if _, err := srv.resolveClient(context.Background(), clientID); err == nil {
+			t.Errorf("未登録の client_id %q を受け入れている", clientID)
+		}
+	}
+}
+
 func TestRedirectURIAllowed(t *testing.T) {
 	meta := &ClientMetadata{
 		RedirectURIs: []string{

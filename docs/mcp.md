@@ -8,6 +8,14 @@
 2. URL に `https://nazobu.aruma256.dev/mcp` を入力（Client Secret は空欄のまま）
 3. ブラウザで謎部の Discord ログイン → 同意画面が開くので「許可する」
 
+### Muse（Meta）から接続する場合
+
+Muse は CIMD に対応していないため、事前登録済みの client_id を指定する。
+
+- MCP サーバ URL: `https://nazobu.aruma256.dev/mcp`
+- Client ID: `muse`
+- Client Secret: 空欄（token endpoint の認証方式を選べる場合は `none`）
+
 ## 提供ツール
 
 | ツール | 必要 scope | 内容 |
@@ -46,7 +54,7 @@
 ## アーキテクチャ
 
 - MCP エンドポイント: `/mcp`（公式 [go-sdk](https://github.com/modelcontextprotocol/go-sdk) の Streamable HTTP、stateless + JSON 応答）
-- 認可: backend 自身が OAuth 2.1 認可サーバを兼ねる（`backend/internal/oauth`）。クライアント登録は **CIMD**（Client ID Metadata Document）方式のみ対応で、client_id は Claude がホストする HTTPS URL。事前登録（DCR）は無い
+- 認可: backend 自身が OAuth 2.1 認可サーバを兼ねる（`backend/internal/oauth`）。クライアント登録は **CIMD**（Client ID Metadata Document）方式で、client_id は Claude がホストする HTTPS URL。CIMD 非対応のクライアント（Muse）だけは `cimd.go` の `staticClients` にコードで事前登録している。DCR には対応しない
 - ツール実装は既存の Connect RPC ハンドラを in-process 呼び出しで再利用する。Bearer 認証済みの user を `auth.WithUser` で context に注入し、`lookupSessionUser` が cookie より context を優先する。role による権限チェックも RPC ハンドラ側で行われるため、web と MCP で常に同一になる
 
 ### エンドポイント一覧
@@ -66,7 +74,7 @@
 - PKCE S256 必須、public client（クライアント認証なし）
 - 認可コードは単回使用（5 分）。アクセストークン 1 時間 / リフレッシュトークン 30 日で、refresh のたびに両方ローテーション（OAuth 2.1 の public client 要件）
 - コード・トークンは sessions と同様 SHA-256 hash のみ DB 保存（`oauth_authorization_codes` / `oauth_tokens`）
-- redirect_uri は CIMD の登録値と完全一致。例外としてループバック（`http://localhost` / `http://127.0.0.1`）のみ RFC 8252 7.3 に従い port を無視して比較する（Claude Code がセッションごとに ephemeral port を使うため）。同意画面ではループバック宛に警告を表示する
+- redirect_uri は CIMD（または `staticClients`）の登録値と完全一致。例外としてループバック（`http://localhost` / `http://127.0.0.1`）のみ RFC 8252 7.3 に従い port を無視して比較する（Claude Code がセッションごとに ephemeral port を使うため）。同意画面ではループバック宛に警告を表示する
 - CIMD 取得は https のみ・プライベートアドレス拒否・64KB 上限・5 分キャッシュ
 - 認可レスポンス（成功・エラーとも）に issuer を示す `iss` を付ける（RFC 9207、mix-up attack 対策）。MCP 2026-07-28 でクライアント側の `iss` 検証が MUST になったため、メタデータでも `authorization_response_iss_parameter_supported: true` を広告する
 

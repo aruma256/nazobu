@@ -27,6 +27,18 @@ type ClientMetadata struct {
 	RedirectURIs []string `json:"redirect_uris"`
 }
 
+// staticClients は CIMD に対応していないクライアントの事前登録。
+// CIMD の client_id は https URL に限られるため、URL でない ID とは衝突しない。
+var staticClients = map[string]*ClientMetadata{
+	// Meta の Muse。ユーザーが Muse 側で client_id に "muse" を指定して接続する。
+	"muse": {
+		ClientID:     "muse",
+		ClientName:   "Muse (Meta)",
+		ClientURI:    "https://muse.ai/",
+		RedirectURIs: []string{"https://agent.meta.ai/api/hatch/oauth/callback"},
+	},
+}
+
 func parseClientIDURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -91,6 +103,9 @@ func fetchClientMetadata(ctx context.Context, client *http.Client, clientID stri
 }
 
 func (s *Server) resolveClientMetadata(ctx context.Context, clientID string) (*ClientMetadata, error) {
+	if meta, ok := staticClients[clientID]; ok {
+		return meta, nil
+	}
 	if _, err := parseClientIDURL(clientID); err != nil {
 		return nil, err
 	}
