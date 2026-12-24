@@ -103,8 +103,9 @@ function AccountMenu({ user, isAdmin }: { user: string; isAdmin: boolean }) {
           <p className="text-xs text-zinc-500">ログイン中{isAdmin ? "・管理者" : ""}</p>
           <p className="mt-1 text-sm font-semibold wrap-anywhere">{user}</p>
         </div>
+        <Link href="/connect" className="mt-1 flex h-11 items-center rounded-lg px-3 text-sm text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-700">AI と連携</Link>
         <form action="/auth/logout" method="post">
-          <button type="submit" className="mt-1 flex h-11 w-full items-center rounded-lg px-3 text-sm text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-700">ログアウト</button>
+          <button type="submit" className="flex h-11 w-full items-center rounded-lg px-3 text-sm text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-emerald-700">ログアウト</button>
         </form>
       </div>
     </details>
