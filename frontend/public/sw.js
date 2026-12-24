@@ -2,7 +2,7 @@
 // 自動で出るインストールプロンプト（beforeinstallprompt）は今も
 // fetch ハンドラを持つ SW の存在を条件にしている。
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE_NAME = `nazobu-${VERSION}`;
 
 const OFFLINE_URL = "/offline.html";

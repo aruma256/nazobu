@@ -1,6 +1,61 @@
 @import "tailwindcss";
 
+/* ダークで表示するとき。data-theme は <head> の script と切り替えボタンが付ける */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-noto-sans-jp), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * 使っている色を light-dark(ライト, ダーク) で上書きする。ライトは Tailwind の既定値のまま。
+ * ダークでは明暗の役割を反転させるので、white は「カードなどの面」、数字の大きい色は「明るい文字」になる。
+ * 塗りボタン（bg-emerald-700 + text-white）も、明るい緑の面に暗い文字へ反転する。
+ */
+@theme {
+  --color-white: light-dark(#fff, #1b1e21);
+
+  --color-zinc-50: light-dark(oklch(98.5% 0 none), #121416);
+  --color-zinc-100: light-dark(oklch(96.7% 0.001 286.375), #272b2f);
+  --color-zinc-200: light-dark(oklch(92% 0.004 286.32), #2c3135);
+  --color-zinc-300: light-dark(oklch(87.1% 0.006 286.286), #454c52);
+  --color-zinc-400: light-dark(oklch(70.5% 0.015 286.067), #7b848a);
+  --color-zinc-500: light-dark(oklch(55.2% 0.016 285.938), #9aa3a9);
+  --color-zinc-600: light-dark(oklch(44.2% 0.017 285.786), #b4bbc0);
+  --color-zinc-700: light-dark(oklch(37% 0.013 285.805), #d5d9dc);
+  --color-zinc-900: light-dark(oklch(21% 0.006 285.885), #eceeef);
+
+  --color-emerald-50: light-dark(oklch(97.9% 0.021 166.113), #17302a);
+  --color-emerald-600: light-dark(oklch(59.6% 0.145 163.225), #3fb488);
+  --color-emerald-700: light-dark(oklch(50.8% 0.118 165.612), #4fc498);
+  --color-emerald-800: light-dark(oklch(43.2% 0.095 166.913), #74d3af);
+  --color-emerald-900: light-dark(oklch(37.8% 0.077 168.94), #97e0c5);
+
+  --color-amber-50: light-dark(oklch(98.7% 0.022 95.277), #2b2314);
+  --color-amber-100: light-dark(oklch(96.2% 0.059 95.617), #382d18);
+  --color-amber-200: light-dark(oklch(92.4% 0.12 95.746), #4f3f1e);
+  --color-amber-300: light-dark(oklch(87.9% 0.169 91.605), #6e5725);
+  --color-amber-700: light-dark(oklch(55.5% 0.163 48.998), #dda945);
+  --color-amber-800: light-dark(oklch(47.3% 0.137 46.201), #ecc06a);
+  --color-amber-900: light-dark(oklch(41.4% 0.112 45.904), #f4d494);
+
+  --color-red-50: light-dark(oklch(97.1% 0.013 17.38), #331c1d);
+  --color-red-200: light-dark(oklch(88.5% 0.062 18.334), #5f3133);
+  --color-red-700: light-dark(oklch(50.5% 0.213 27.518), #f59a97);
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 配色の切り替え。新旧の画面のクロスフェードを、既定 (0.25 秒) よりゆっくりにする */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+  animation-timing-function: ease;
 }

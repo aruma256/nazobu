@@ -1,7 +1,8 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Geist_Mono, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegistrar } from "./_service-worker";
+import { THEME_INIT_SCRIPT } from "./_theme";
 
 const notoSansJP = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
@@ -22,10 +23,6 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#ffffff",
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,7 +32,12 @@ export default function RootLayout({
     <html
       lang="ja"
       className={`${notoSansJP.variable} ${geistMono.variable} h-full antialiased`}
+      // data-theme はハイドレーション前に script が付ける
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
         {children}
         <ServiceWorkerRegistrar />

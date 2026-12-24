@@ -4,6 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <!-- 配色の決め方はアプリ本体（app/_theme.ts）に合わせる -->
+    <script>
+      let saved = null;
+      try {
+        saved = localStorage.getItem("theme");
+      } catch {}
+      if (
+        saved === "dark" ||
+        (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.dataset.theme = "dark";
+        document.querySelector('meta[name="theme-color"]').content = "#1b1e21";
+      }
+    </script>
     <title>オフライン - 謎部</title>
     <style>
       body {
@@ -56,6 +70,27 @@
       }
       button:active {
         background: #064e3b;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      [data-theme="dark"] body {
+        background: #121416;
+        color: #eceeef;
+      }
+      [data-theme="dark"] main {
+        border-color: #2c3135;
+        background: #1b1e21;
+      }
+      [data-theme="dark"] p {
+        color: #b4bbc0;
+      }
+      [data-theme="dark"] button {
+        background: #4fc498;
+        color: #1b1e21;
+      }
+      [data-theme="dark"] button:active {
+        background: #97e0c5;
       }
     </style>
   </head>

@@ -12,6 +12,7 @@ import {
   formatYen,
   parseDateTime,
 } from "@/app/_format";
+import { ThemeToggle } from "@/app/_theme_toggle";
 
 export function PageShell({ children }: { children: ReactNode }) {
   return (
@@ -85,7 +86,7 @@ function AccountMenu({ user, isAdmin }: { user: string; isAdmin: boolean }) {
     };
   }, []);
   return (
-    <details ref={detailsRef} className="relative ml-auto shrink-0" onBlur={(event) => {
+    <details ref={detailsRef} className="relative shrink-0" onBlur={(event) => {
       // メニュー内の非フォーカス要素を押しても relatedTarget は null になる。
       // その blur 中に閉じるとブラウザがクラッシュするため、移動先が外部の Node のときだけ閉じる。
       if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
@@ -127,7 +128,10 @@ export function AppHeader({ brand, user, isAdmin = false }: {
             <span className="text-base font-semibold tracking-tight">{brand}</span>
           </Link>
           <Navigation />
-          {user !== "" && <AccountMenu key={pathname} user={user} isAdmin={isAdmin} />}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <ThemeToggle />
+            {user !== "" && <AccountMenu key={pathname} user={user} isAdmin={isAdmin} />}
+          </div>
         </div>
       </header>
       <Navigation mobile />
