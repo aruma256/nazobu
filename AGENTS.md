@@ -22,6 +22,7 @@
 - ローカル開発: docker compose（backend は起動時に sqldef で自動マイグレーション）
 - RPC: proto は `proto/nazobu/v1/*.proto` が SSOT。`buf generate` で `backend/internal/gen/` と `frontend/app/gen/` を生成し、生成物もコミットする（compose の通常起動では codegen を回さない）。プラグインは外部サービスを使わずローカル実行する。生成は `docker compose run --rm --user "$(id -u):$(id -g)" codegen-go`（Go）と `codegen-es`（TypeScript）を同様に実行する
 - MCP 連携: Claude connector 向けに backend が `/mcp`（Streamable HTTP、公式 go-sdk）と OAuth 2.1 認可サーバ（CIMD 方式、`backend/internal/oauth`）を提供。`/mcp` `/oauth/*` `/.well-known/*` は frontend の rewrites で backend に proxy。MCP ツールは Connect RPC ハンドラを in-process 再利用する（Bearer 認証済み user を context 注入）
+- Discord の募集コマンド: `/joinus` とボタンを HTTP Interactions（`/discord/interactions`、frontend の rewrites 経由）で受ける。実装は `backend/internal/recruit`、詳細は `docs/discord-recruit.md`
 - 統合テスト: 実 MySQL を使う（ローカルは compose の `mysql-test`、CI は workflow の service container）。接続先は `TEST_DB_*` 環境変数で渡し、未設定なら skip してユニットテストのみ走る。ヘルパーは `backend/internal/testdb`（初回に `schema.sql` を全適用、テストごとに全テーブル TRUNCATE）
 
 ## ポリシー

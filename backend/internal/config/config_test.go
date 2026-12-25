@@ -24,7 +24,7 @@ func TestLoadDefaults(t *testing.T) {
 		"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME",
 		"DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URL",
 		"DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID", "DISCORD_SPOILER_CATEGORY_ID",
-		"DISCORD_REMINDER_CHANNEL_ID",
+		"DISCORD_REMINDER_CHANNEL_ID", "DISCORD_PUBLIC_KEY",
 	}
 	for _, k := range keys {
 		t.Setenv(k, "")
@@ -67,7 +67,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Discord.RedirectURL != "http://localhost:3000/auth/discord/callback" {
 		t.Errorf("Discord.RedirectURL = %q", cfg.Discord.RedirectURL)
 	}
-	if cfg.Discord.BotToken != "" || cfg.Discord.GuildID != "" ||
+	if cfg.Discord.BotToken != "" || cfg.Discord.PublicKey != "" || cfg.Discord.GuildID != "" ||
 		cfg.Discord.SpoilerCategoryID != "" || cfg.Discord.ReminderChannelID != "" {
 		t.Errorf("Discord bot 設定はデフォルト空: %+v", cfg.Discord)
 	}
@@ -87,6 +87,7 @@ func TestLoadOverridden(t *testing.T) {
 	t.Setenv("DISCORD_CLIENT_SECRET", "csecret")
 	t.Setenv("DISCORD_REDIRECT_URL", "https://example.com/cb")
 	t.Setenv("DISCORD_BOT_TOKEN", "bot-token")
+	t.Setenv("DISCORD_PUBLIC_KEY", "public-key")
 	t.Setenv("DISCORD_GUILD_ID", "guild-id")
 	t.Setenv("DISCORD_SPOILER_CATEGORY_ID", "category-id")
 	t.Setenv("DISCORD_REMINDER_CHANNEL_ID", "reminder-channel-id")
@@ -110,7 +111,7 @@ func TestLoadOverridden(t *testing.T) {
 	}
 	if cfg.Discord.ClientID != "cid" || cfg.Discord.ClientSecret != "csecret" ||
 		cfg.Discord.RedirectURL != "https://example.com/cb" ||
-		cfg.Discord.BotToken != "bot-token" || cfg.Discord.GuildID != "guild-id" ||
+		cfg.Discord.BotToken != "bot-token" || cfg.Discord.PublicKey != "public-key" || cfg.Discord.GuildID != "guild-id" ||
 		cfg.Discord.SpoilerCategoryID != "category-id" ||
 		cfg.Discord.ReminderChannelID != "reminder-channel-id" {
 		t.Errorf("Discord = %+v", cfg.Discord)

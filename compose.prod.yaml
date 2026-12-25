@@ -7,7 +7,7 @@
 # 前提:
 #   - .env に DB_*, DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET,
 #     DISCORD_REDIRECT_URL=https://nazobu.aruma256.dev/auth/discord/callback,
-#     DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_SPOILER_CATEGORY_ID,
+#     DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY（/joinus 用）, DISCORD_GUILD_ID, DISCORD_SPOILER_CATEGORY_ID,
 #     DISCORD_REMINDER_CHANNEL_ID（リマインド通知の投稿先）,
 #     CLOUDFLARE_TUNNEL_TOKEN を設定済み。
 #   - Cloudflare Zero Trust の Tunnel で

@@ -48,6 +48,19 @@ type OauthToken struct {
 	UpdatedAt             time.Time
 }
 
+type Recruitment struct {
+	ID               string
+	Title            string
+	CreatedBySubject string
+	CreatedAt        time.Time
+}
+
+type RecruitmentParticipant struct {
+	RecruitmentID string
+	Subject       string
+	CreatedAt     time.Time
+}
+
 type Session struct {
 	ID        string
 	UserID    string

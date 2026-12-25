@@ -118,3 +118,21 @@ CREATE TABLE ticket_participants (
   CONSTRAINT fk_ticket_participants_ticket_id FOREIGN KEY (ticket_id) REFERENCES tickets(id),
   CONSTRAINT fk_ticket_participants_user_id   FOREIGN KEY (user_id)   REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Discord の /joinus で作った募集。謎部に未登録のサーバーメンバーも募集・参加できるよう、
+-- users ではなく Discord ユーザー ID を直接持つ（登録済みなら user_identities.subject と突き合わせられる）。
+CREATE TABLE recruitments (
+  id                  CHAR(36)     NOT NULL,
+  title               VARCHAR(255) NOT NULL,
+  created_by_subject  VARCHAR(255) NOT NULL,
+  created_at          DATETIME(6)  NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE recruitment_participants (
+  recruitment_id  CHAR(36)     NOT NULL,
+  subject         VARCHAR(255) NOT NULL,
+  created_at      DATETIME(6)  NOT NULL,
+  PRIMARY KEY (recruitment_id, subject),
+  CONSTRAINT fk_recruitment_participants_recruitment_id FOREIGN KEY (recruitment_id) REFERENCES recruitments(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

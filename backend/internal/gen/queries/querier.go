@@ -17,6 +17,8 @@ type Querier interface {
 	CreateEvent(ctx context.Context, arg CreateEventParams) error
 	CreateOAuthAuthorizationCode(ctx context.Context, arg CreateOAuthAuthorizationCodeParams) error
 	CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenParams) error
+	CreateRecruitment(ctx context.Context, arg CreateRecruitmentParams) error
+	CreateRecruitmentParticipant(ctx context.Context, arg CreateRecruitmentParticipantParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	CreateTicket(ctx context.Context, arg CreateTicketParams) error
 	CreateTicketParticipant(ctx context.Context, arg CreateTicketParticipantParams) error
@@ -25,6 +27,7 @@ type Querier interface {
 	DeleteEvent(ctx context.Context, id string) (int64, error)
 	DeleteOAuthAuthorizationCode(ctx context.Context, id string) (int64, error)
 	DeleteOAuthTokenByID(ctx context.Context, id string) error
+	DeleteRecruitmentParticipant(ctx context.Context, arg DeleteRecruitmentParticipantParams) error
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash string) error
 	DeleteTicket(ctx context.Context, id string) error
 	DeleteTicketParticipant(ctx context.Context, arg DeleteTicketParticipantParams) error
@@ -34,6 +37,7 @@ type Querier interface {
 	GetOAuthAuthorizationCodeByHash(ctx context.Context, codeHash string) (GetOAuthAuthorizationCodeByHashRow, error)
 	GetOAuthTokenByRefreshTokenHash(ctx context.Context, refreshTokenHash string) (GetOAuthTokenByRefreshTokenHashRow, error)
 	GetOAuthTokenUserByAccessTokenHash(ctx context.Context, accessTokenHash string) (GetOAuthTokenUserByAccessTokenHashRow, error)
+	GetRecruitmentForUpdate(ctx context.Context, id string) (GetRecruitmentForUpdateRow, error)
 	GetSessionUserByTokenHash(ctx context.Context, tokenHash string) (GetSessionUserByTokenHashRow, error)
 	GetTicketByID(ctx context.Context, id string) (GetTicketByIDRow, error)
 	GetUserIDByIdentity(ctx context.Context, arg GetUserIDByIdentityParams) (string, error)
@@ -42,6 +46,7 @@ type Querier interface {
 	// MySQL に BOOLEAN 型がないため CAST で UNSIGNED に固定し、sqlc に NullBool 推論させずに int64 で受ける。
 	ListMyMonthlyTicketsByUserID(ctx context.Context, arg ListMyMonthlyTicketsByUserIDParams) ([]ListMyMonthlyTicketsByUserIDRow, error)
 	ListNotifiableDiscordSubjectsByTicketIDs(ctx context.Context, ticketIds []string) ([]ListNotifiableDiscordSubjectsByTicketIDsRow, error)
+	ListRecruitmentParticipantSubjects(ctx context.Context, recruitmentID string) ([]string, error)
 	ListTicketParticipantDiscordIdentities(ctx context.Context, ticketID string) ([]ListTicketParticipantDiscordIdentitiesRow, error)
 	ListTicketParticipantNamesByTicketIDs(ctx context.Context, ticketIds []string) ([]ListTicketParticipantNamesByTicketIDsRow, error)
 	ListTicketParticipantsByTicketID(ctx context.Context, ticketID string) ([]ListTicketParticipantsByTicketIDRow, error)

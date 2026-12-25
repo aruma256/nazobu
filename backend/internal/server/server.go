@@ -20,6 +20,7 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1/nazobuv1connect"
 	"github.com/aruma256/nazobu/backend/internal/gen/queries"
 	"github.com/aruma256/nazobu/backend/internal/oauth"
+	"github.com/aruma256/nazobu/backend/internal/recruit"
 	"github.com/aruma256/nazobu/backend/internal/reminder"
 )
 
@@ -91,6 +92,15 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 	mux.HandleFunc("POST /oauth/authorize", oauthSrv.HandleAuthorizePost)
 	mux.HandleFunc("POST /oauth/token", oauthSrv.HandleToken)
 	mux.Handle("/mcp", oauthSrv.Middleware(newMCPHandler(myPageService, ticketService, eventService, userService)))
+
+	if cfg.Discord.PublicKey == "" {
+		slog.InfoContext(ctx, "discord interactions disabled", "reason", "not_configured")
+	} else if publicKey, err := discord.ParsePublicKey(cfg.Discord.PublicKey); err != nil {
+		// 設定ミスで web 全体を止めないよう、募集機能だけを無効にする。
+		slog.ErrorContext(ctx, "discord interactions disabled", "reason", "invalid_public_key")
+	} else {
+		mux.Handle("POST /discord/interactions", recruit.NewHandler(dbc, publicKey))
+	}
 
 	httpSrv := &http.Server{
 		Addr:              cfg.HTTPAddr,

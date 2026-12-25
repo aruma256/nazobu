@@ -31,4 +31,5 @@ func init() {
 	rootCmd.AddCommand(startCmd)
 	rootCmd.AddCommand(registerUserCmd)
 	rootCmd.AddCommand(setRoleCmd)
+	rootCmd.AddCommand(registerDiscordCommandsCmd)
 }

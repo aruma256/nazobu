@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
         destination: `${backendURL}/nazobu.v1.:service/:method`,
       },
       { source: "/auth/:path*", destination: `${backendURL}/auth/:path*` },
+      {
+        source: "/discord/interactions",
+        destination: `${backendURL}/discord/interactions`,
+      },
       { source: "/mcp", destination: `${backendURL}/mcp` },
       { source: "/oauth/:path*", destination: `${backendURL}/oauth/:path*` },
       {

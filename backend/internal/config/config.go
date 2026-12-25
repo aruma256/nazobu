@@ -24,6 +24,7 @@ type DiscordConfig struct {
 	ClientSecret      string
 	RedirectURL       string
 	BotToken          string
+	PublicKey         string
 	GuildID           string
 	SpoilerCategoryID string
 	ReminderChannelID string
@@ -47,6 +48,7 @@ func Load() Config {
 			ClientSecret:      env("DISCORD_CLIENT_SECRET", ""),
 			RedirectURL:       env("DISCORD_REDIRECT_URL", "http://localhost:3000/auth/discord/callback"),
 			BotToken:          env("DISCORD_BOT_TOKEN", ""),
+			PublicKey:         env("DISCORD_PUBLIC_KEY", ""),
 			GuildID:           env("DISCORD_GUILD_ID", ""),
 			SpoilerCategoryID: env("DISCORD_SPOILER_CATEGORY_ID", ""),
 			ReminderChannelID: env("DISCORD_REMINDER_CHANNEL_ID", ""),

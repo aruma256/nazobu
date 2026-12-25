@@ -19,6 +19,6 @@ export function proxy(request: NextRequest) {
 // /login へリダイレクトされてしまい、PWA のインストール条件を満たせない。
 export const config = {
   matcher: [
-    "/((?!login|auth|oauth|mcp|\\.well-known|nazobu\\.v1|_next/static|_next/image|.*\\..*).*)",
+    "/((?!login|auth|discord/interactions|oauth|mcp|\\.well-known|nazobu\\.v1|_next/static|_next/image|.*\\..*).*)",
   ],
 };
