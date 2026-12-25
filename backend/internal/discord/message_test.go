@@ -81,6 +81,62 @@ func TestSendMessage(t *testing.T) {
 	})
 }
 
+func TestSendMessageWithButtons(t *testing.T) {
+	var got createMessageRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/channels/channel-1/messages" {
+			t.Errorf("request = %s %s", r.Method, r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Errorf("request JSON の decode に失敗: %v", err)
+		}
+		_, _ = w.Write([]byte(`{"id":"message-1"}`))
+	}))
+	defer server.Close()
+
+	client := &Client{httpClient: server.Client(), apiBaseURL: server.URL, botToken: "test-token", guildID: "guild-1"}
+	messageID, err := client.SendMessageWithButtons(context.Background(), " channel-1 ", "<@1> @everyone",
+		Button{Style: ButtonStylePrimary, Label: "参加", CustomID: "id-1"})
+	if err != nil || messageID != "message-1" {
+		t.Fatalf("messageID = %q, err = %v", messageID, err)
+	}
+	if got.Content != "<@1> @everyone" || got.AllowedMentions.Parse == nil || len(got.AllowedMentions.Parse) != 0 || len(got.AllowedMentions.Users) != 0 {
+		t.Errorf("payload = %+v", got)
+	}
+	if len(got.Components) != 1 || len(got.Components[0].Components) != 1 {
+		t.Fatalf("components = %+v", got.Components)
+	}
+	if b := got.Components[0].Components[0]; b.Type != 2 || b.Label != "参加" || b.CustomID != "id-1" {
+		t.Errorf("button = %+v", b)
+	}
+	if got := client.MessageURL(" channel-1 ", messageID); got != "https://discord.com/channels/guild-1/channel-1/message-1" {
+		t.Errorf("MessageURL = %q", got)
+	}
+}
+
+func TestDeleteMessage(t *testing.T) {
+	for _, tt := range []struct {
+		status    int
+		wantError bool
+	}{
+		{http.StatusNoContent, false},
+		{http.StatusNotFound, false},
+		{http.StatusForbidden, true},
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodDelete || r.URL.Path != "/channels/channel-1/messages/message-1" {
+				t.Errorf("request = %s %s", r.Method, r.URL.Path)
+			}
+			w.WriteHeader(tt.status)
+		}))
+		client := &Client{httpClient: server.Client(), apiBaseURL: server.URL, botToken: "test-token"}
+		if err := client.DeleteMessage(context.Background(), "channel-1", "message-1"); (err != nil) != tt.wantError {
+			t.Errorf("status %d: err = %v", tt.status, err)
+		}
+		server.Close()
+	}
+}
+
 func TestMessageConfigured(t *testing.T) {
 	configured := NewClient(http.DefaultClient, "token", "", "")
 	if !configured.MessageConfigured("channel") {

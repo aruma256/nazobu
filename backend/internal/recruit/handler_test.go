@@ -2,18 +2,22 @@ package recruit
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/aruma256/nazobu/backend/internal/discord"
 	"github.com/aruma256/nazobu/backend/internal/id"
 	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
@@ -36,17 +40,57 @@ type testResponse struct {
 	} `json:"data"`
 }
 
-func (r testResponse) customID(t *testing.T) string {
-	t.Helper()
-	if len(r.Data.Components) != 1 || len(r.Data.Components[0].Components) != 1 {
-		t.Fatalf("ボタンが 1 つではない: %+v", r)
+// buttons は「ラベル=custom_id」の一覧を返す。
+func (r testResponse) buttons() []string {
+	var result []string
+	for _, row := range r.Data.Components {
+		for _, b := range row.Components {
+			result = append(result, b.Label+"="+b.CustomID)
+		}
 	}
-	return r.Data.Components[0].Components[0].CustomID
+	return result
+}
+
+type postedCard struct {
+	channelID, content string
+	buttons            []discord.Button
+}
+
+func (c postedCard) customID() string { return c.buttons[0].CustomID }
+
+type fakePoster struct {
+	unconfigured bool
+	err          error
+	posted       []postedCard
+	deleted      []string
+}
+
+func (p *fakePoster) MessageConfigured(string) bool { return !p.unconfigured }
+
+func (p *fakePoster) SendMessageWithButtons(_ context.Context, channelID, content string, buttons ...discord.Button) (string, error) {
+	if p.err != nil {
+		return "", p.err
+	}
+	p.posted = append(p.posted, postedCard{channelID, content, buttons})
+	return fmt.Sprintf("message-%d", len(p.posted)), nil
+}
+
+func (p *fakePoster) DeleteMessage(_ context.Context, channelID, messageID string) error {
+	if p.err != nil {
+		return p.err
+	}
+	p.deleted = append(p.deleted, channelID+"/"+messageID)
+	return nil
+}
+
+func (p *fakePoster) MessageURL(channelID, messageID string) string {
+	return "https://example.com/" + channelID + "/" + messageID
 }
 
 type testEndpoint struct {
 	handler    *Handler
 	privateKey ed25519.PrivateKey
+	poster     *fakePoster
 }
 
 func newTestEndpoint(t *testing.T, db *sql.DB) testEndpoint {
@@ -55,7 +99,8 @@ func newTestEndpoint(t *testing.T, db *sql.DB) testEndpoint {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return testEndpoint{handler: NewHandler(db, publicKey), privateKey: privateKey}
+	poster := &fakePoster{}
+	return testEndpoint{handler: NewHandler(db, publicKey, poster, "recruit-channel"), privateKey: privateKey, poster: poster}
 }
 
 func (e testEndpoint) request(body string) *http.Request {
@@ -80,13 +125,27 @@ func (e testEndpoint) send(t *testing.T, body string) testResponse {
 	return response
 }
 
-func commandBody(userID, title string) string {
-	encoded, _ := json.Marshal(title)
-	return fmt.Sprintf(`{"type":2,"guild_id":"9","member":{"user":{"id":%q}},"data":{"id":"5","name":"joinus","type":1,"options":[{"name":"公演名","type":3,"value":%s}]}}`, userID, encoded)
+// recruit は募集を作り、専用チャンネルに投稿されたカードを返す。
+func (e testEndpoint) recruit(t *testing.T, userID, message string) postedCard {
+	t.Helper()
+	before := len(e.poster.posted)
+	response := e.send(t, commandBody(userID, message))
+	if response.Type != 4 || response.Data.Flags != 64 {
+		t.Fatalf("実行した本人だけに見える応答ではない: %+v", response)
+	}
+	if len(e.poster.posted) != before+1 {
+		t.Fatalf("投稿数 = %d, want 1: %+v", len(e.poster.posted)-before, response)
+	}
+	return e.poster.posted[before]
+}
+
+func commandBody(userID, message string) string {
+	encoded, _ := json.Marshal(message)
+	return fmt.Sprintf(`{"type":2,"guild_id":"9","member":{"user":{"id":%q}},"data":{"id":"5","name":"joinus","type":1,"options":[{"name":"メッセージ","type":3,"value":%s}]}}`, userID, encoded)
 }
 
 func buttonBody(userID, customID string) string {
-	return fmt.Sprintf(`{"type":3,"guild_id":"9","member":{"user":{"id":%q}},"data":{"component_type":2,"custom_id":%q},"message":{"id":"7"}}`, userID, customID)
+	return fmt.Sprintf(`{"type":3,"guild_id":"9","member":{"user":{"id":%q}},"channel_id":"8","data":{"component_type":2,"custom_id":%q},"message":{"id":"7"}}`, userID, customID)
 }
 
 func TestSignatureAndPing(t *testing.T) {
@@ -132,10 +191,11 @@ func TestSignatureAndPing(t *testing.T) {
 func TestInvalidInteractions(t *testing.T) {
 	e := newTestEndpoint(t, nil)
 	for name, body := range map[string]string{
-		"空の公演名":     commandBody("1", " \n "),
-		"長すぎる公演名":   commandBody("1", strings.Repeat("謎", titleMaxRunes+1)),
+		"空のメッセージ":   commandBody("1", " \n "),
+		"長すぎるメッセージ": commandBody("1", strings.Repeat("謎", messageOptionMaxRunes+1)),
 		"知らないコマンド":  `{"type":2,"member":{"user":{"id":"1"}},"data":{"name":"other"}}`,
 		"知らないボタン":   buttonBody("1", "other:1"),
+		"壊れた削除ボタン":  buttonBody("1", confirmDeleteCustomIDPrefix+"x"),
 		"DM からの操作":  `{"type":2,"user":{"id":"1"},"data":{"name":"joinus"}}`,
 		"知らない種別の操作": `{"type":5,"member":{"user":{"id":"1"}},"data":{"custom_id":"x"}}`,
 	} {
@@ -151,20 +211,22 @@ func TestIntegrationRecruit(t *testing.T) {
 	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 
-	card := e.send(t, commandBody("100", "  @everyone 東京\nミステリーサーカス  "))
-	if card.Type != 4 || card.Data.Flags != 0 {
-		t.Errorf("全員に見える新規メッセージではない: %+v", card)
+	response := e.send(t, commandBody("100", "  @everyone 東京ミステリーサーカス\n1/10 14時  "))
+	if want := "募集を投稿しました: https://example.com/recruit-channel/message-1"; response.Type != 4 || response.Data.Flags != 64 || response.Data.Content != want {
+		t.Errorf("response = %+v, want 本人だけに %q", response, want)
 	}
-	if want := "📣 @everyone 東京 ミステリーサーカス\n募集: <@100>\n\n参加 0人"; card.Data.Content != want {
-		t.Errorf("content = %q, want %q", card.Data.Content, want)
+	if len(e.poster.posted) != 1 {
+		t.Fatalf("posted = %+v", e.poster.posted)
 	}
-	if card.Data.AllowedMentions.Parse == nil || len(card.Data.AllowedMentions.Parse) != 0 || len(card.Data.AllowedMentions.Users) != 0 {
-		t.Errorf("メンション通知が抑止されていない: %+v", card.Data.AllowedMentions)
+	card := e.poster.posted[0]
+	if want := "📣 @everyone 東京ミステリーサーカス\n1/10 14時\n募集: <@100>\n\n参加 0人"; card.content != want {
+		t.Errorf("content = %q, want %q", card.content, want)
 	}
-	if label := card.Data.Components[0].Components[0].Label; label != "参加" {
-		t.Errorf("label = %q", label)
+	if card.channelID != "recruit-channel" || len(card.buttons) != 2 || card.buttons[0].Label != "参加" || card.buttons[1].Label != "削除" {
+		t.Errorf("card = %+v", card)
 	}
-	customID := card.customID(t)
+	customID := card.customID()
+	wantButtons := []string{"参加=" + customID, "削除=" + card.buttons[1].CustomID}
 
 	for _, step := range []struct{ name, user, want string }{
 		{"参加", "200", "参加 1人\n<@200>"},
@@ -176,14 +238,17 @@ func TestIntegrationRecruit(t *testing.T) {
 		if got.Type != 7 || !strings.HasSuffix(got.Data.Content, "\n\n"+step.want) {
 			t.Errorf("%s: type = %d, content = %q", step.name, got.Type, got.Data.Content)
 		}
-		if got.customID(t) != customID {
-			t.Errorf("%s: custom_id が変わった", step.name)
+		if got.Data.AllowedMentions.Parse == nil || len(got.Data.AllowedMentions.Parse) != 0 || len(got.Data.AllowedMentions.Users) != 0 {
+			t.Errorf("%s: メンション通知が抑止されていない: %+v", step.name, got.Data.AllowedMentions)
+		}
+		if !slices.Equal(got.buttons(), wantButtons) {
+			t.Errorf("%s: ボタンが変わった: %v", step.name, got.buttons())
 		}
 	}
 
 	t.Run("別の募集には影響しない", func(t *testing.T) {
-		other := e.send(t, commandBody("100", "別の公演"))
-		if got := e.send(t, buttonBody("300", other.customID(t))); !strings.HasSuffix(got.Data.Content, "参加 1人\n<@300>") {
+		other := e.recruit(t, "100", "別の公演")
+		if got := e.send(t, buttonBody("300", other.customID())); !strings.HasSuffix(got.Data.Content, "参加 1人\n<@300>") {
 			t.Errorf("content = %q", got.Data.Content)
 		}
 	})
@@ -201,8 +266,8 @@ func TestIntegrationSimultaneousJoin(t *testing.T) {
 	const users = 20
 	// 空の募集を複数並べ、募集をまたいだロックの競合も起きないことを確かめる。
 	customIDs := []string{
-		e.send(t, commandBody("1", "公演A")).customID(t),
-		e.send(t, commandBody("1", "公演B")).customID(t),
+		e.recruit(t, "1", "公演A").customID(),
+		e.recruit(t, "1", "公演B").customID(),
 	}
 
 	countPattern := regexp.MustCompile(`参加 (\d+)人`)
@@ -237,12 +302,99 @@ func TestIntegrationSimultaneousJoin(t *testing.T) {
 func TestIntegrationDatabaseFailure(t *testing.T) {
 	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
-	customID := e.send(t, commandBody("1", "公演")).customID(t)
+	customID := e.recruit(t, "1", "公演").customID()
 	_ = db.Close()
 
-	for name, body := range map[string]string{"募集": commandBody("1", "公演"), "参加": buttonBody("1", customID)} {
+	for name, body := range map[string]string{"募集": commandBody("1", "公演"), "参加": buttonBody("1", customID),
+		"削除": buttonBody("1", strings.Replace(customID, joinCustomIDPrefix, deleteCustomIDPrefix, 1)),
+	} {
 		if got := e.send(t, body); got.Type != 4 || got.Data.Flags != 64 || got.Data.Content != failureMessage {
 			t.Errorf("%s: 失敗が本人に伝わらない: %+v", name, got)
 		}
+	}
+}
+
+func TestIntegrationPostFailure(t *testing.T) {
+	db := testdb.Open(t)
+	e := newTestEndpoint(t, db)
+	for name, poster := range map[string]*fakePoster{
+		"投稿先が未設定": {unconfigured: true},
+		"投稿に失敗":   {err: errors.New("403")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e.handler.poster = poster
+			if got := e.send(t, commandBody("1", "公演")); got.Type != 4 || got.Data.Flags != 64 || !strings.Contains(got.Data.Content, "チャンネル") {
+				t.Errorf("失敗の理由が本人に伝わらない: %+v", got)
+			}
+			var count int
+			if err := db.QueryRow("SELECT COUNT(*) FROM recruitments").Scan(&count); err != nil || count != 0 {
+				t.Errorf("投稿されていない募集が残った: %d, %v", count, err)
+			}
+		})
+	}
+}
+
+func TestIntegrationDelete(t *testing.T) {
+	db := testdb.Open(t)
+	e := newTestEndpoint(t, db)
+	card := e.recruit(t, "100", "公演")
+	kept := e.recruit(t, "100", "残す公演")
+	e.send(t, buttonBody("200", card.customID()))
+	e.send(t, buttonBody("200", kept.customID()))
+	deleteID := card.buttons[1].CustomID
+	count := func(table string) (n int) {
+		t.Helper()
+		if err := db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	confirm := e.send(t, buttonBody("100", deleteID))
+	if confirm.Type != 4 || confirm.Data.Flags != 64 || len(confirm.buttons()) != 1 {
+		t.Fatalf("本人だけに見える確認ではない: %+v", confirm)
+	}
+	confirmID := confirm.Data.Components[0].Components[0].CustomID
+	if len(confirmID) > 100 {
+		t.Errorf("custom_id が Discord の上限 100 文字を超えている: %d", len(confirmID))
+	}
+
+	for _, customID := range []string{deleteID, confirmID} {
+		if got := e.send(t, buttonBody("200", customID)); got.Type != 4 || got.Data.Flags != 64 || got.Data.Content != notOwnerMessage || len(got.buttons()) != 0 {
+			t.Errorf("募集した人以外の操作を断っていない: %+v", got)
+		}
+	}
+	e.poster.err = errors.New("500")
+	if got := e.send(t, buttonBody("100", confirmID)); got.Data.Content != failureMessage {
+		t.Errorf("カードを消せなかったことが伝わらない: %+v", got)
+	}
+	e.poster.err = nil
+	if len(e.poster.deleted) != 0 || count("recruitments") != 2 || count("recruitment_participants") != 2 {
+		t.Fatal("確認の完了前に消えている")
+	}
+
+	// 確認メッセージ自体も書き換え、ボタンを消す。
+	if got := e.send(t, buttonBody("100", confirmID)); got.Type != 7 || got.Data.Content != "募集を削除しました。" || got.Data.Components == nil || len(got.Data.Components) != 0 {
+		t.Errorf("response = %+v", got)
+	}
+	if !slices.Equal(e.poster.deleted, []string{"8/7"}) {
+		t.Errorf("deleted = %v, want 押されたカード", e.poster.deleted)
+	}
+	if count("recruitments") != 1 || count("recruitment_participants") != 1 {
+		t.Error("対象の募集だけが消えていない")
+	}
+
+	for name, customID := range map[string]string{"再度の確定": confirmID, "再度の削除": deleteID, "削除後の参加": card.customID()} {
+		if got := e.send(t, buttonBody("100", customID)); got.Data.Content != notFoundMessage {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}
+
+func TestConfirmDeleteCustomIDLength(t *testing.T) {
+	const maxSnowflake = "18446744073709551615"
+	customID := confirmDeleteCustomIDPrefix + strings.Join([]string{id.New(), maxSnowflake, maxSnowflake}, ":")
+	if len(customID) > 100 {
+		t.Errorf("custom_id が最長で %d 文字になり、Discord の上限 100 文字を超える", len(customID))
 	}
 }

@@ -1,12 +1,17 @@
 -- name: CreateRecruitment :exec
-INSERT INTO recruitments (id, title, created_by_subject, created_at)
+INSERT INTO recruitments (id, message, created_by_subject, created_at)
 VALUES (?, ?, ?, NOW(6));
 
 -- name: GetRecruitmentForUpdate :one
-SELECT id, title, created_by_subject
+SELECT id, message, created_by_subject
 FROM recruitments
 WHERE id = ?
 FOR UPDATE;
+
+-- name: GetRecruitmentCreatedBySubject :one
+SELECT created_by_subject
+FROM recruitments
+WHERE id = ?;
 
 -- name: ListRecruitmentParticipantSubjects :many
 SELECT subject
@@ -21,3 +26,11 @@ VALUES (?, ?, NOW(6));
 -- name: DeleteRecruitmentParticipant :exec
 DELETE FROM recruitment_participants
 WHERE recruitment_id = ? AND subject = ?;
+
+-- name: DeleteRecruitmentParticipants :exec
+DELETE FROM recruitment_participants
+WHERE recruitment_id = ?;
+
+-- name: DeleteRecruitment :exec
+DELETE FROM recruitments
+WHERE id = ?;

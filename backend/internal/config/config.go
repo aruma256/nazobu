@@ -28,6 +28,7 @@ type DiscordConfig struct {
 	GuildID           string
 	SpoilerCategoryID string
 	ReminderChannelID string
+	RecruitChannelID  string
 }
 
 func Load() Config {
@@ -52,6 +53,7 @@ func Load() Config {
 			GuildID:           env("DISCORD_GUILD_ID", ""),
 			SpoilerCategoryID: env("DISCORD_SPOILER_CATEGORY_ID", ""),
 			ReminderChannelID: env("DISCORD_REMINDER_CHANNEL_ID", ""),
+			RecruitChannelID:  env("DISCORD_RECRUIT_CHANNEL_ID", ""),
 		},
 	}
 }

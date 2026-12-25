@@ -24,7 +24,7 @@ func TestLoadDefaults(t *testing.T) {
 		"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME",
 		"DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URL",
 		"DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID", "DISCORD_SPOILER_CATEGORY_ID",
-		"DISCORD_REMINDER_CHANNEL_ID", "DISCORD_PUBLIC_KEY",
+		"DISCORD_REMINDER_CHANNEL_ID", "DISCORD_PUBLIC_KEY", "DISCORD_RECRUIT_CHANNEL_ID",
 	}
 	for _, k := range keys {
 		t.Setenv(k, "")
@@ -68,7 +68,7 @@ func TestLoadDefaults(t *testing.T) {
 		t.Errorf("Discord.RedirectURL = %q", cfg.Discord.RedirectURL)
 	}
 	if cfg.Discord.BotToken != "" || cfg.Discord.PublicKey != "" || cfg.Discord.GuildID != "" ||
-		cfg.Discord.SpoilerCategoryID != "" || cfg.Discord.ReminderChannelID != "" {
+		cfg.Discord.SpoilerCategoryID != "" || cfg.Discord.ReminderChannelID != "" || cfg.Discord.RecruitChannelID != "" {
 		t.Errorf("Discord bot 設定はデフォルト空: %+v", cfg.Discord)
 	}
 }
@@ -91,6 +91,7 @@ func TestLoadOverridden(t *testing.T) {
 	t.Setenv("DISCORD_GUILD_ID", "guild-id")
 	t.Setenv("DISCORD_SPOILER_CATEGORY_ID", "category-id")
 	t.Setenv("DISCORD_REMINDER_CHANNEL_ID", "reminder-channel-id")
+	t.Setenv("DISCORD_RECRUIT_CHANNEL_ID", "recruit-channel-id")
 
 	cfg := Load()
 	if cfg.HTTPAddr != ":9000" {
@@ -113,7 +114,8 @@ func TestLoadOverridden(t *testing.T) {
 		cfg.Discord.RedirectURL != "https://example.com/cb" ||
 		cfg.Discord.BotToken != "bot-token" || cfg.Discord.PublicKey != "public-key" || cfg.Discord.GuildID != "guild-id" ||
 		cfg.Discord.SpoilerCategoryID != "category-id" ||
-		cfg.Discord.ReminderChannelID != "reminder-channel-id" {
+		cfg.Discord.ReminderChannelID != "reminder-channel-id" ||
+		cfg.Discord.RecruitChannelID != "recruit-channel-id" {
 		t.Errorf("Discord = %+v", cfg.Discord)
 	}
 }

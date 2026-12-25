@@ -10,18 +10,18 @@ import (
 )
 
 const createRecruitment = `-- name: CreateRecruitment :exec
-INSERT INTO recruitments (id, title, created_by_subject, created_at)
+INSERT INTO recruitments (id, message, created_by_subject, created_at)
 VALUES (?, ?, ?, NOW(6))
 `
 
 type CreateRecruitmentParams struct {
 	ID               string
-	Title            string
+	Message          string
 	CreatedBySubject string
 }
 
 func (q *Queries) CreateRecruitment(ctx context.Context, arg CreateRecruitmentParams) error {
-	_, err := q.db.ExecContext(ctx, createRecruitment, arg.ID, arg.Title, arg.CreatedBySubject)
+	_, err := q.db.ExecContext(ctx, createRecruitment, arg.ID, arg.Message, arg.CreatedBySubject)
 	return err
 }
 
@@ -40,6 +40,16 @@ func (q *Queries) CreateRecruitmentParticipant(ctx context.Context, arg CreateRe
 	return err
 }
 
+const deleteRecruitment = `-- name: DeleteRecruitment :exec
+DELETE FROM recruitments
+WHERE id = ?
+`
+
+func (q *Queries) DeleteRecruitment(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, deleteRecruitment, id)
+	return err
+}
+
 const deleteRecruitmentParticipant = `-- name: DeleteRecruitmentParticipant :exec
 DELETE FROM recruitment_participants
 WHERE recruitment_id = ? AND subject = ?
@@ -55,8 +65,31 @@ func (q *Queries) DeleteRecruitmentParticipant(ctx context.Context, arg DeleteRe
 	return err
 }
 
+const deleteRecruitmentParticipants = `-- name: DeleteRecruitmentParticipants :exec
+DELETE FROM recruitment_participants
+WHERE recruitment_id = ?
+`
+
+func (q *Queries) DeleteRecruitmentParticipants(ctx context.Context, recruitmentID string) error {
+	_, err := q.db.ExecContext(ctx, deleteRecruitmentParticipants, recruitmentID)
+	return err
+}
+
+const getRecruitmentCreatedBySubject = `-- name: GetRecruitmentCreatedBySubject :one
+SELECT created_by_subject
+FROM recruitments
+WHERE id = ?
+`
+
+func (q *Queries) GetRecruitmentCreatedBySubject(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getRecruitmentCreatedBySubject, id)
+	var created_by_subject string
+	err := row.Scan(&created_by_subject)
+	return created_by_subject, err
+}
+
 const getRecruitmentForUpdate = `-- name: GetRecruitmentForUpdate :one
-SELECT id, title, created_by_subject
+SELECT id, message, created_by_subject
 FROM recruitments
 WHERE id = ?
 FOR UPDATE
@@ -64,14 +97,14 @@ FOR UPDATE
 
 type GetRecruitmentForUpdateRow struct {
 	ID               string
-	Title            string
+	Message          string
 	CreatedBySubject string
 }
 
 func (q *Queries) GetRecruitmentForUpdate(ctx context.Context, id string) (GetRecruitmentForUpdateRow, error) {
 	row := q.db.QueryRowContext(ctx, getRecruitmentForUpdate, id)
 	var i GetRecruitmentForUpdateRow
-	err := row.Scan(&i.ID, &i.Title, &i.CreatedBySubject)
+	err := row.Scan(&i.ID, &i.Message, &i.CreatedBySubject)
 	return i, err
 }
 

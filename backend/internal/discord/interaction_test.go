@@ -39,14 +39,14 @@ func TestRegisterGuildCommand(t *testing.T) {
 
 	client := NewClient(server.Client(), "test-token", "guild-1", "")
 	client.apiBaseURL = server.URL
-	command := StringCommand{Name: "joinus", Description: "説明", OptionName: "公演名", OptionDescription: "名前", OptionMaxLength: 200}
+	command := StringCommand{Name: "joinus", Description: "説明", OptionName: "メッセージ", OptionDescription: "内容", OptionMaxLength: 500}
 	if err := client.RegisterGuildCommand(context.Background(), "app-1", command); err != nil {
 		t.Fatal(err)
 	}
 	if got.Name != "joinus" || got.Type != 1 || len(got.Options) != 1 {
 		t.Fatalf("payload = %+v", got)
 	}
-	if option := got.Options[0]; option.Type != 3 || option.Name != "公演名" || !option.Required || option.MaxLength != 200 {
+	if option := got.Options[0]; option.Type != 3 || option.Name != "メッセージ" || !option.Required || option.MaxLength != 500 {
 		t.Errorf("option = %+v", option)
 	}
 

@@ -25,16 +25,26 @@ const (
 
 	componentTypeActionRow = 1
 	componentTypeButton    = 2
-	buttonStylePrimary     = 1
+
+	ButtonStylePrimary   = 1
+	ButtonStyleSecondary = 2
+	ButtonStyleDanger    = 4
 
 	commandTypeChatInput    = 1
 	commandOptionTypeString = 3
 )
 
 type Interaction struct {
-	Type   int               `json:"type"`
-	Data   InteractionData   `json:"data"`
-	Member InteractionMember `json:"member"`
+	Type      int               `json:"type"`
+	Data      InteractionData   `json:"data"`
+	Member    InteractionMember `json:"member"`
+	ChannelID string            `json:"channel_id"`
+	// Message はボタン押下のとき、そのボタンが付いていたメッセージ。
+	Message InteractionMessage `json:"message"`
+}
+
+type InteractionMessage struct {
+	ID string `json:"id"`
 }
 
 type InteractionData struct {
@@ -78,7 +88,8 @@ type interactionResponseData struct {
 	Content         string          `json:"content"`
 	Flags           int             `json:"flags,omitempty"`
 	AllowedMentions allowedMentions `json:"allowed_mentions"`
-	Components      []actionRow     `json:"components,omitempty"`
+	// Components を空配列で返すと、書き換え時に元のボタンが消える（省略すると残る）。
+	Components []actionRow `json:"components"`
 }
 
 type actionRow struct {
@@ -93,40 +104,48 @@ type button struct {
 	CustomID string `json:"custom_id"`
 }
 
+// Button は押すと CustomID が Interactions Endpoint に届くボタン。
+type Button struct {
+	Style    int
+	Label    string
+	CustomID string
+}
+
 func PongResponse() InteractionResponse {
 	return InteractionResponse{Type: callbackTypePong}
 }
 
-// NewMessageWithButton はボタン 1 つ付きのメッセージを新しく投稿する応答。
-func NewMessageWithButton(content, label, customID string) InteractionResponse {
-	return messageWithButton(callbackTypeNewMessage, content, label, customID)
-}
-
-// UpdateMessageWithButton はボタンが付いていた元のメッセージを書き換える応答。
-func UpdateMessageWithButton(content, label, customID string) InteractionResponse {
-	return messageWithButton(callbackTypeUpdateMessage, content, label, customID)
-}
-
-func messageWithButton(callbackType int, content, label, customID string) InteractionResponse {
-	return InteractionResponse{Type: callbackType, Data: &interactionResponseData{
+// UpdateMessage はボタンが付いていた元のメッセージを、ボタンごと書き換える応答。
+func UpdateMessage(content string, buttons ...Button) InteractionResponse {
+	return InteractionResponse{Type: callbackTypeUpdateMessage, Data: &interactionResponseData{
 		Content:         content,
 		AllowedMentions: suppressMentions(),
-		Components: []actionRow{{
-			Type: componentTypeActionRow,
-			Components: []button{{
-				Type: componentTypeButton, Style: buttonStylePrimary, Label: label, CustomID: customID,
-			}},
-		}},
+		Components:      buttonRow(buttons),
 	}}
 }
 
 // EphemeralMessage は操作した本人にだけ見えるメッセージを返す応答。
-func EphemeralMessage(content string) InteractionResponse {
+func EphemeralMessage(content string, buttons ...Button) InteractionResponse {
 	return InteractionResponse{Type: callbackTypeNewMessage, Data: &interactionResponseData{
 		Content:         content,
 		Flags:           messageFlagEphemeral,
 		AllowedMentions: suppressMentions(),
+		Components:      buttonRow(buttons),
 	}}
+}
+
+// buttonRow はボタンを横 1 列に並べる。ボタンが無ければ空配列を返す。
+func buttonRow(buttons []Button) []actionRow {
+	if len(buttons) == 0 {
+		return []actionRow{}
+	}
+	row := actionRow{Type: componentTypeActionRow}
+	for _, b := range buttons {
+		row.Components = append(row.Components, button{
+			Type: componentTypeButton, Style: b.Style, Label: b.Label, CustomID: b.CustomID,
+		})
+	}
+	return []actionRow{row}
 }
 
 // suppressMentions はメンションを名前として表示するだけで、誰にも通知しない指定。

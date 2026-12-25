@@ -23,39 +23,57 @@ import (
 )
 
 const (
-	commandName     = "joinus"
-	titleOptionName = "公演名"
-	titleMaxRunes   = 200
+	commandName           = "joinus"
+	messageOptionName     = "メッセージ"
+	messageOptionMaxRunes = 500
 
-	joinButtonLabel    = "参加"
 	joinCustomIDPrefix = "recruit:join:"
+	// 削除は誤操作で参加者の一覧ごと失わないよう、確認を挟んで 2 段階にする。
+	deleteCustomIDPrefix        = "recruit:delete:"
+	confirmDeleteCustomIDPrefix = "recruit:delete-ok:"
 
 	maxBodyBytes = 1 << 20
 	// Discord は 3 秒以内の応答を求めるため、間に合わなくなる前に打ち切って本人へ失敗を伝える。
 	handleTimeout = 2 * time.Second
 
-	failureMessage = "うまく処理できませんでした。少し待ってからもう一度試してください。"
+	failureMessage  = "うまく処理できませんでした。少し待ってからもう一度試してください。"
+	notFoundMessage = "この募集は見つかりませんでした。"
+	notOwnerMessage = "削除できるのは募集した人だけです。"
 )
 
 // Command は Discord に登録する /joinus の定義。
 var Command = discord.StringCommand{
 	Name:              commandName,
 	Description:       "一緒に行く人を募集する",
-	OptionName:        titleOptionName,
-	OptionDescription: "公演名（日時や URL を添えても OK）",
-	OptionMaxLength:   titleMaxRunes,
+	OptionName:        messageOptionName,
+	OptionDescription: "募集カードに載せる内容（公演名、日時、URL など）",
+	OptionMaxLength:   messageOptionMaxRunes,
 }
 
-var errRecruitmentNotFound = errors.New("募集が存在しない")
+var (
+	errRecruitmentNotFound = errors.New("募集が存在しない")
+	errPostFailed          = errors.New("募集カードの投稿に失敗")
+	errNotOwner            = errors.New("募集した本人ではない")
+)
+
+type poster interface {
+	MessageConfigured(channelID string) bool
+	SendMessageWithButtons(ctx context.Context, channelID, content string, buttons ...discord.Button) (messageID string, err error)
+	DeleteMessage(ctx context.Context, channelID, messageID string) error
+	MessageURL(channelID, messageID string) string
+}
 
 type Handler struct {
 	db        *sql.DB
 	q         *queries.Queries
 	publicKey ed25519.PublicKey
+	poster    poster
+	channelID string
 }
 
-func NewHandler(db *sql.DB, publicKey ed25519.PublicKey) *Handler {
-	return &Handler{db: db, q: queries.New(db), publicKey: publicKey}
+// NewHandler は募集カードを channelID に投稿するハンドラを作る。
+func NewHandler(db *sql.DB, publicKey ed25519.PublicKey, poster poster, channelID string) *Handler {
+	return &Handler{db: db, q: queries.New(db), publicKey: publicKey, poster: poster, channelID: channelID}
 }
 
 // ServeHTTP は Discord の Interactions Endpoint。Discord は登録時と登録後の抜き打ちで
@@ -89,42 +107,78 @@ func (h *Handler) respond(ctx context.Context, interaction discord.Interaction) 
 		return discord.PongResponse()
 	case discord.InteractionTypeApplicationCommand:
 		if interaction.Data.Name == commandName && subject != "" {
-			return h.create(ctx, subject, interaction.Data.StringOption(titleOptionName))
+			return h.create(ctx, subject, interaction.Data.StringOption(messageOptionName))
 		}
 	case discord.InteractionTypeMessageComponent:
-		recruitmentID, ok := strings.CutPrefix(interaction.Data.CustomID, joinCustomIDPrefix)
-		if ok && subject != "" {
+		if subject == "" {
+			break
+		}
+		customID := interaction.Data.CustomID
+		if recruitmentID, ok := strings.CutPrefix(customID, joinCustomIDPrefix); ok {
 			return h.toggle(ctx, recruitmentID, subject)
+		}
+		if recruitmentID, ok := strings.CutPrefix(customID, deleteCustomIDPrefix); ok {
+			return h.askDelete(ctx, recruitmentID, subject, interaction.ChannelID, interaction.Message.ID)
+		}
+		if target, ok := strings.CutPrefix(customID, confirmDeleteCustomIDPrefix); ok {
+			if parts := strings.Split(target, ":"); len(parts) == 3 {
+				return h.delete(ctx, parts[0], subject, parts[1], parts[2])
+			}
 		}
 	}
 	return discord.EphemeralMessage("この操作には対応していません。")
 }
 
-func (h *Handler) create(ctx context.Context, subject, rawTitle string) discord.InteractionResponse {
-	// 改行や連続する空白でカードの形が崩れないよう 1 行にまとめる。
-	title := strings.Join(strings.Fields(rawTitle), " ")
-	if title == "" {
-		return discord.EphemeralMessage("公演名を入力してください。")
+func (h *Handler) create(ctx context.Context, subject, rawMessage string) discord.InteractionResponse {
+	message := strings.TrimSpace(rawMessage)
+	if message == "" {
+		return discord.EphemeralMessage("メッセージを入力してください。")
 	}
-	if utf8.RuneCountInString(title) > titleMaxRunes {
-		return discord.EphemeralMessage(fmt.Sprintf("公演名は%d文字以内で入力してください。", titleMaxRunes))
+	if utf8.RuneCountInString(message) > messageOptionMaxRunes {
+		return discord.EphemeralMessage(fmt.Sprintf("メッセージは%d文字以内で入力してください。", messageOptionMaxRunes))
+	}
+	if !h.poster.MessageConfigured(h.channelID) {
+		return discord.EphemeralMessage("募集の投稿先チャンネルが設定されていません。")
 	}
 
 	recruitmentID := id.New()
-	if err := h.q.CreateRecruitment(ctx, queries.CreateRecruitmentParams{
-		ID: recruitmentID, Title: title, CreatedBySubject: subject,
-	}); err != nil {
-		slog.ErrorContext(ctx, "operation failed", "operation", "CreateRecruitment")
+	messageID, err := h.createAndPost(ctx, recruitmentID, subject, message)
+	if errors.Is(err, errPostFailed) {
+		slog.ErrorContext(ctx, "operation failed", "operation", "CreateRecruitment", "stage", "post_message")
+		return discord.EphemeralMessage("募集チャンネルに投稿できませんでした。bot の権限を確認してください。")
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "operation failed", "operation", "CreateRecruitment", "stage", "save")
 		return discord.EphemeralMessage(failureMessage)
 	}
 	slog.InfoContext(ctx, "recruitment created", logging.ID("recruitment_id", recruitmentID))
-	return discord.NewMessageWithButton(formatCard(title, subject, nil), joinButtonLabel, joinCustomIDPrefix+recruitmentID)
+	return discord.EphemeralMessage("募集を投稿しました: " + h.poster.MessageURL(h.channelID, messageID))
+}
+
+// createAndPost は募集を保存し、専用チャンネルにカードを投稿する。
+// 投稿に失敗した募集を残さないよう、投稿できてから commit する。
+func (h *Handler) createAndPost(ctx context.Context, recruitmentID, subject, message string) (string, error) {
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := h.q.WithTx(tx).CreateRecruitment(ctx, queries.CreateRecruitmentParams{
+		ID: recruitmentID, Message: message, CreatedBySubject: subject,
+	}); err != nil {
+		return "", err
+	}
+	messageID, err := h.poster.SendMessageWithButtons(ctx, h.channelID, formatCard(message, subject, nil), cardButtons(recruitmentID)...)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", errPostFailed, err)
+	}
+	return messageID, tx.Commit()
 }
 
 func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) discord.InteractionResponse {
 	recruitment, participants, err := h.toggleParticipant(ctx, recruitmentID, subject)
 	if errors.Is(err, errRecruitmentNotFound) {
-		return discord.EphemeralMessage("この募集は見つかりませんでした。")
+		return discord.EphemeralMessage(notFoundMessage)
 	}
 	if err != nil {
 		slog.ErrorContext(ctx, "operation failed", "operation", "ToggleRecruitmentParticipant", logging.ID("recruitment_id", recruitmentID))
@@ -135,9 +189,9 @@ func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) dis
 		"joined", slices.Contains(participants, subject),
 		"participants_count", len(participants),
 	)
-	return discord.UpdateMessageWithButton(
-		formatCard(recruitment.Title, recruitment.CreatedBySubject, participants),
-		joinButtonLabel, joinCustomIDPrefix+recruitmentID,
+	return discord.UpdateMessage(
+		formatCard(recruitment.Message, recruitment.CreatedBySubject, participants),
+		cardButtons(recruitmentID)...,
 	)
 }
 
@@ -181,4 +235,77 @@ func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject 
 		return none, nil, err
 	}
 	return recruitment, participants, nil
+}
+
+func cardButtons(recruitmentID string) []discord.Button {
+	return []discord.Button{
+		{Style: discord.ButtonStylePrimary, Label: "参加", CustomID: joinCustomIDPrefix + recruitmentID},
+		{Style: discord.ButtonStyleSecondary, Label: "削除", CustomID: deleteCustomIDPrefix + recruitmentID},
+	}
+}
+
+// askDelete は募集した本人にだけ見える削除の確認を出す。
+// 確認側のボタンからは元のカードが分からないため、カードの場所を custom_id に載せる。
+func (h *Handler) askDelete(ctx context.Context, recruitmentID, subject, channelID, messageID string) discord.InteractionResponse {
+	createdBy, err := h.q.GetRecruitmentCreatedBySubject(ctx, recruitmentID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return discord.EphemeralMessage(notFoundMessage)
+	case err != nil:
+		slog.ErrorContext(ctx, "operation failed", "operation", "DeleteRecruitment", "stage", "lookup", logging.ID("recruitment_id", recruitmentID))
+		return discord.EphemeralMessage(failureMessage)
+	case createdBy != subject:
+		return discord.EphemeralMessage(notOwnerMessage)
+	}
+	return discord.EphemeralMessage("この募集を削除しますか？参加者の一覧も消えます。", discord.Button{
+		Style:    discord.ButtonStyleDanger,
+		Label:    "削除する",
+		CustomID: confirmDeleteCustomIDPrefix + strings.Join([]string{recruitmentID, channelID, messageID}, ":"),
+	})
+}
+
+func (h *Handler) delete(ctx context.Context, recruitmentID, subject, channelID, messageID string) discord.InteractionResponse {
+	err := h.deleteWithCard(ctx, recruitmentID, subject, channelID, messageID)
+	switch {
+	case errors.Is(err, errRecruitmentNotFound):
+		return discord.UpdateMessage(notFoundMessage)
+	case errors.Is(err, errNotOwner):
+		return discord.EphemeralMessage(notOwnerMessage)
+	case err != nil:
+		slog.ErrorContext(ctx, "operation failed", "operation", "DeleteRecruitment", "stage", "delete", logging.ID("recruitment_id", recruitmentID))
+		return discord.EphemeralMessage(failureMessage)
+	}
+	slog.InfoContext(ctx, "recruitment deleted", logging.ID("recruitment_id", recruitmentID))
+	return discord.UpdateMessage("募集を削除しました。")
+}
+
+// deleteWithCard は募集と参加者を消し、カードも消えてから commit する。
+func (h *Handler) deleteWithCard(ctx context.Context, recruitmentID, subject, channelID, messageID string) error {
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := h.q.WithTx(tx)
+
+	recruitment, err := q.GetRecruitmentForUpdate(ctx, recruitmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errRecruitmentNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if recruitment.CreatedBySubject != subject {
+		return errNotOwner
+	}
+	if err := q.DeleteRecruitmentParticipants(ctx, recruitmentID); err != nil {
+		return err
+	}
+	if err := q.DeleteRecruitment(ctx, recruitmentID); err != nil {
+		return err
+	}
+	if err := h.poster.DeleteMessage(ctx, channelID, messageID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

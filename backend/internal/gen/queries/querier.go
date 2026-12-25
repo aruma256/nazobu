@@ -27,7 +27,9 @@ type Querier interface {
 	DeleteEvent(ctx context.Context, id string) (int64, error)
 	DeleteOAuthAuthorizationCode(ctx context.Context, id string) (int64, error)
 	DeleteOAuthTokenByID(ctx context.Context, id string) error
+	DeleteRecruitment(ctx context.Context, id string) error
 	DeleteRecruitmentParticipant(ctx context.Context, arg DeleteRecruitmentParticipantParams) error
+	DeleteRecruitmentParticipants(ctx context.Context, recruitmentID string) error
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash string) error
 	DeleteTicket(ctx context.Context, id string) error
 	DeleteTicketParticipant(ctx context.Context, arg DeleteTicketParticipantParams) error
@@ -37,6 +39,7 @@ type Querier interface {
 	GetOAuthAuthorizationCodeByHash(ctx context.Context, codeHash string) (GetOAuthAuthorizationCodeByHashRow, error)
 	GetOAuthTokenByRefreshTokenHash(ctx context.Context, refreshTokenHash string) (GetOAuthTokenByRefreshTokenHashRow, error)
 	GetOAuthTokenUserByAccessTokenHash(ctx context.Context, accessTokenHash string) (GetOAuthTokenUserByAccessTokenHashRow, error)
+	GetRecruitmentCreatedBySubject(ctx context.Context, id string) (string, error)
 	GetRecruitmentForUpdate(ctx context.Context, id string) (GetRecruitmentForUpdateRow, error)
 	GetSessionUserByTokenHash(ctx context.Context, tokenHash string) (GetSessionUserByTokenHashRow, error)
 	GetTicketByID(ctx context.Context, id string) (GetTicketByIDRow, error)

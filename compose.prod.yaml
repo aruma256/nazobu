@@ -9,6 +9,7 @@
 #     DISCORD_REDIRECT_URL=https://nazobu.aruma256.dev/auth/discord/callback,
 #     DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY（/joinus 用）, DISCORD_GUILD_ID, DISCORD_SPOILER_CATEGORY_ID,
 #     DISCORD_REMINDER_CHANNEL_ID（リマインド通知の投稿先）,
+#     DISCORD_RECRUIT_CHANNEL_ID（/joinus の募集カードの投稿先）,
 #     CLOUDFLARE_TUNNEL_TOKEN を設定済み。
 #   - Cloudflare Zero Trust の Tunnel で
 #     public hostname `nazobu.aruma256.dev` → service `http://frontend:3000` を設定済み。

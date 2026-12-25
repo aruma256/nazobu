@@ -99,7 +99,7 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 		// 設定ミスで web 全体を止めないよう、募集機能だけを無効にする。
 		slog.ErrorContext(ctx, "discord interactions disabled", "reason", "invalid_public_key")
 	} else {
-		mux.Handle("POST /discord/interactions", recruit.NewHandler(dbc, publicKey))
+		mux.Handle("POST /discord/interactions", recruit.NewHandler(dbc, publicKey, discordClient, cfg.Discord.RecruitChannelID))
 	}
 
 	httpSrv := &http.Server{

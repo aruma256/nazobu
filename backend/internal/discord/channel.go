@@ -252,7 +252,7 @@ func (c *Client) doJSONWithAuditReason(ctx context.Context, method, path string,
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode/100 != 2 {
 		responseBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("Discord API が異常応答: status=%d body=%s", resp.StatusCode, strings.TrimSpace(string(responseBody)))
+		return &apiError{statusCode: resp.StatusCode, body: strings.TrimSpace(string(responseBody))}
 	}
 	if out == nil {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
@@ -262,6 +262,15 @@ func (c *Client) doJSONWithAuditReason(ctx context.Context, method, path string,
 		return fmt.Errorf("Discord API response の JSON 解析に失敗: %w", err)
 	}
 	return nil
+}
+
+type apiError struct {
+	statusCode int
+	body       string
+}
+
+func (e *apiError) Error() string {
+	return fmt.Sprintf("Discord API が異常応答: status=%d body=%s", e.statusCode, e.body)
 }
 
 func uniqueSorted(values []string) []string {

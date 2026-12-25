@@ -50,7 +50,7 @@ type OauthToken struct {
 
 type Recruitment struct {
 	ID               string
-	Title            string
+	Message          string
 	CreatedBySubject string
 	CreatedAt        time.Time
 }

@@ -123,7 +123,7 @@ CREATE TABLE ticket_participants (
 -- users ではなく Discord ユーザー ID を直接持つ（登録済みなら user_identities.subject と突き合わせられる）。
 CREATE TABLE recruitments (
   id                  CHAR(36)     NOT NULL,
-  title               VARCHAR(255) NOT NULL,
+  message             VARCHAR(500) NOT NULL, -- @renamed from=title
   created_by_subject  VARCHAR(255) NOT NULL,
   created_at          DATETIME(6)  NOT NULL,
   PRIMARY KEY (id)
