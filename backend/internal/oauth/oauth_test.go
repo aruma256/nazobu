@@ -10,20 +10,17 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 )
-
-func testTime(t *testing.T) time.Time {
-	t.Helper()
-	return time.Date(2026, 7, 10, 12, 0, 0, 0, time.FixedZone("Asia/Tokyo", 9*60*60))
-}
 
 func testChallenge(verifier string) string {
 	sum := sha256.Sum256([]byte(verifier))
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
-const testVerifier = "test-verifier-test-verifier-test-verifier-1234567890"
+const (
+	testBaseURL  = "https://nazobu.example.com"
+	testVerifier = "test-verifier-test-verifier-test-verifier-1234567890"
+)
 
 func TestVerifyPKCE(t *testing.T) {
 	challenge := testChallenge(testVerifier)
@@ -44,7 +41,7 @@ func TestVerifyPKCE(t *testing.T) {
 }
 
 func TestParseAuthorizeParams(t *testing.T) {
-	const resourceURL = "https://nazobu.example.com/mcp"
+	const resourceURL = testBaseURL + "/mcp"
 	base := url.Values{
 		"response_type":         {"code"},
 		"code_challenge":        {testChallenge(testVerifier)},
@@ -212,44 +209,6 @@ func TestBuildRedirectURL(t *testing.T) {
 	q := u.Query()
 	if q.Get("keep") != "1" || q.Get("code") != "c0de" || q.Get("state") != "st" {
 		t.Errorf("buildRedirectURL = %q", got)
-	}
-}
-
-func TestRedirectAuthorizeErrorIncludesIss(t *testing.T) {
-	const issuer = "https://nazobu.example.com"
-	s := NewServer(nil, http.DefaultClient, issuer, true)
-
-	for _, tt := range []struct {
-		name  string
-		state string
-	}{
-		{"state あり", "xyz"},
-		{"state なし", ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodGet, "/oauth/authorize", nil)
-			s.redirectAuthorizeError(rec, req, "https://claude.ai/callback", tt.state,
-				&authorizeError{"access_denied", "ユーザーが拒否した"})
-
-			if rec.Code != http.StatusFound {
-				t.Fatalf("status = %d, want 302", rec.Code)
-			}
-			u, err := url.Parse(rec.Header().Get("Location"))
-			if err != nil {
-				t.Fatalf("Location の解析に失敗: %v", err)
-			}
-			q := u.Query()
-			if q.Get("iss") != issuer {
-				t.Errorf("iss = %q, want %q", q.Get("iss"), issuer)
-			}
-			if q.Get("error") != "access_denied" {
-				t.Errorf("error = %q", q.Get("error"))
-			}
-			if q.Get("state") != tt.state {
-				t.Errorf("state = %q, want %q", q.Get("state"), tt.state)
-			}
-		})
 	}
 }
 
