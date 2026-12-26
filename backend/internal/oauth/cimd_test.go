@@ -2,38 +2,112 @@ package oauth
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestParseClientIDURL(t *testing.T) {
-	valid := []string{
-		"https://claude.ai/oauth/claude-code-client-metadata",
-		"https://example.com/client.json",
-	}
-	for _, raw := range valid {
-		if _, err := parseClientIDURL(raw); err != nil {
-			t.Errorf("parseClientIDURL(%q) = %v, 正常な URL を弾いている", raw, err)
-		}
-	}
+type roundTripFunc func(*http.Request) (*http.Response, error)
 
-	invalid := []string{
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func newCIMDRecordingServer(requested *[]string) *Server {
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		*requested = append(*requested, r.URL.String())
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{},
+			Body:       io.NopCloser(strings.NewReader(`{"client_id": "` + r.URL.String() + `", "redirect_uris": ["https://client.example.com/callback"]}`)),
+			Request:    r,
+		}, nil
+	})}
+	return NewServer(nil, client, testBaseURL, false)
+}
+
+func TestResolveClientMetadataAllowedCIMDClients(t *testing.T) {
+	for _, clientID := range []string{
+		"https://claude.ai/oauth/mcp-oauth-client-metadata",
+		"https://claude.ai/oauth/claude-code-client-metadata",
+		"https://chatgpt.com/oauth/client.json",
+		"https://chatgpt.com/oauth/vJUMfuqYFd0B/client.json",
+	} {
+		t.Run(clientID, func(t *testing.T) {
+			var requested []string
+			srv := newCIMDRecordingServer(&requested)
+
+			meta, err := srv.resolveClient(context.Background(), clientID)
+			if err != nil {
+				t.Fatalf("resolveClient: %v", err)
+			}
+			if meta.ClientID != clientID {
+				t.Errorf("ClientID = %q", meta.ClientID)
+			}
+			if !slices.Equal(requested, []string{clientID}) {
+				t.Errorf("取得先 = %v", requested)
+			}
+		})
+	}
+}
+
+func TestResolveClientMetadataPathCannotChangeHost(t *testing.T) {
+	for _, clientID := range []string{
+		"https://claude.ai/oauth/..//evil.example.com/client.json",
+		"https://claude.ai/oauth/../../evil.example.com/client.json",
+		"https://claude.ai/oauth/@192.168.1.10/client.json",
+		`https://claude.ai/oauth/..\\evil.example.com/client.json`,
+	} {
+		t.Run(clientID, func(t *testing.T) {
+			var requestedHosts []string
+			client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				requestedHosts = append(requestedHosts, r.URL.Host)
+				return &http.Response{
+					StatusCode: http.StatusMovedPermanently,
+					Header:     http.Header{"Location": {"//evil.example.com/client.json"}},
+					Body:       http.NoBody,
+					Request:    r,
+				}, nil
+			})}
+			srv := NewServer(nil, client, testBaseURL, false)
+
+			if _, err := srv.resolveClient(context.Background(), clientID); err == nil {
+				t.Error("リダイレクト応答を受け入れている")
+			}
+			if !slices.Equal(requestedHosts, []string{"claude.ai"}) {
+				t.Errorf("接続先 = %v, want [claude.ai]", requestedHosts)
+			}
+		})
+	}
+}
+
+func TestResolveClientMetadataRejectsWithoutFetching(t *testing.T) {
+	for _, clientID := range []string{
 		"",
-		"http://example.com/client.json",
-		"https://example.com/client.json#frag",
-		"https://localhost/client.json",
+		"https://example.com/client.json",
 		"https://127.0.0.1/client.json",
 		"https://192.168.1.10/client.json",
-		"https://10.0.0.1/client.json",
-		"https://169.254.1.1/client.json",
-		"ftp://example.com/client.json",
-	}
-	for _, raw := range invalid {
-		if _, err := parseClientIDURL(raw); err == nil {
-			t.Errorf("parseClientIDURL(%q) がエラーにならない", raw)
-		}
+		"https://mysql:3306/",
+		"http://claude.ai/oauth/client.json",
+		"https://claude.ai/other/client.json",
+		"https://claude.ai:8443/oauth/client.json",
+		"https://claude.ai@192.168.1.10/oauth/client.json",
+		"https://claude.ai.example.com/oauth/client.json",
+		"https://chatgpt.com@192.168.1.10/oauth/client.json",
+		"https://chatgpt.com.example.com/oauth/client.json",
+	} {
+		t.Run(clientID, func(t *testing.T) {
+			var requested []string
+			srv := newCIMDRecordingServer(&requested)
+
+			if _, err := srv.resolveClient(context.Background(), clientID); err == nil {
+				t.Error("許可していない client_id を受け入れている")
+			}
+			if len(requested) != 0 {
+				t.Errorf("許可していない URL へアクセスしている: %v", requested)
+			}
+		})
 	}
 }
 
@@ -72,9 +146,20 @@ func TestFetchClientMetadata(t *testing.T) {
 		}
 	})
 
+	t.Run("client_id 無しは拒否", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"redirect_uris": ["https://claude.ai/cb"]}`))
+		}))
+		defer srv.Close()
+
+		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
+			t.Error("client_id 無しの CIMD を受け入れている")
+		}
+	})
+
 	t.Run("redirect_uris 無しは拒否", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte(`{"client_name": "x"}`))
+			_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "client_name": "x"}`))
 		}))
 		defer srv.Close()
 
@@ -98,7 +183,7 @@ func TestFetchClientMetadata(t *testing.T) {
 		mux.Handle("/meta", http.RedirectHandler("/internal", http.StatusFound))
 		mux.HandleFunc("/internal", func(w http.ResponseWriter, r *http.Request) {
 			redirectTargetHit = true
-			_, _ = w.Write([]byte(`{"redirect_uris": ["https://claude.ai/cb"]}`))
+			_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "redirect_uris": ["https://claude.ai/cb"]}`))
 		})
 		srv := httptest.NewServer(mux)
 		defer srv.Close()
@@ -220,7 +305,7 @@ func TestCIMDCacheExpiry(t *testing.T) {
 
 func TestFetchClientMetadataSizeLimit(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"redirect_uris": ["` + strings.Repeat("a", cimdMaxBodySize) + `"]}`))
+		_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "redirect_uris": ["` + strings.Repeat("a", cimdMaxBodySize) + `"]}`))
 	}))
 	defer srv.Close()
 

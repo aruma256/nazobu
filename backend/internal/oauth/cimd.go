@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -28,7 +28,6 @@ type ClientMetadata struct {
 }
 
 // staticClients は CIMD に対応していないクライアントの事前登録。
-// CIMD の client_id は https URL に限られるため、URL でない ID とは衝突しない。
 var staticClients = map[string]*ClientMetadata{
 	// Meta の Muse。ユーザーが Muse 側で client_id に "muse" を指定して接続する。
 	"muse": {
@@ -39,28 +38,15 @@ var staticClients = map[string]*ClientMetadata{
 	},
 }
 
-func parseClientIDURL(raw string) (*url.URL, error) {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("client_id が URL として不正: %w", err)
-	}
-	if u.Scheme != "https" {
-		return nil, errors.New("client_id は https URL のみ")
-	}
-	if u.Host == "" {
-		return nil, errors.New("client_id に host が無い")
-	}
-	if u.Fragment != "" {
-		return nil, errors.New("client_id に fragment は使えない")
-	}
-	host := u.Hostname()
-	if host == "localhost" || strings.HasSuffix(host, ".local") {
-		return nil, errors.New("client_id にローカルホストは使えない")
-	}
-	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()) {
-		return nil, errors.New("client_id にプライベートアドレスは使えない")
-	}
-	return u, nil
+var allowedCIMDClientIDPrefixes = []string{
+	"https://claude.ai/oauth/",
+	"https://chatgpt.com/oauth/",
+}
+
+func isAllowedCIMDClientID(clientID string) bool {
+	return slices.ContainsFunc(allowedCIMDClientIDPrefixes, func(prefix string) bool {
+		return strings.HasPrefix(clientID, prefix)
+	})
 }
 
 func fetchClientMetadata(ctx context.Context, client *http.Client, clientID string) (*ClientMetadata, error) {
@@ -73,7 +59,7 @@ func fetchClientMetadata(ctx context.Context, client *http.Client, clientID stri
 	}
 	req.Header.Set("Accept", "application/json")
 
-	// CIMD の仕様はリダイレクトの追従を禁じている。追従すると client_id の URL 検証も迂回される。
+	// CIMD の仕様はリダイレクトの追従を禁じている。追従すると client_id の許可リストも迂回される。
 	noRedirectClient := *client
 	noRedirectClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	resp, err := noRedirectClient.Do(req)
@@ -95,13 +81,12 @@ func fetchClientMetadata(ctx context.Context, client *http.Client, clientID stri
 	if err := json.Unmarshal(body, &meta); err != nil {
 		return nil, fmt.Errorf("CIMD が JSON として不正: %w", err)
 	}
-	if meta.ClientID != "" && meta.ClientID != clientID {
+	if meta.ClientID != clientID {
 		return nil, errors.New("CIMD の client_id が URL と一致しない")
 	}
 	if len(meta.RedirectURIs) == 0 {
 		return nil, errors.New("CIMD に redirect_uris が無い")
 	}
-	meta.ClientID = clientID
 	return &meta, nil
 }
 
@@ -109,8 +94,8 @@ func (s *Server) resolveClientMetadata(ctx context.Context, clientID string) (*C
 	if meta, ok := staticClients[clientID]; ok {
 		return meta, nil
 	}
-	if _, err := parseClientIDURL(clientID); err != nil {
-		return nil, err
+	if !isAllowedCIMDClientID(clientID) {
+		return nil, errors.New("対応していないクライアント")
 	}
 	if meta := s.cimdCache.get(clientID, s.now()); meta != nil {
 		return meta, nil
