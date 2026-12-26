@@ -34,3 +34,4 @@
   - 公開 API の契約（proto のコメント）
   - 設定ファイル（compose / CI / `.env.example` など）の運用上の注意
   - 自前コードの分かりにくさをコメントで補いたくなったら、コードの方を直す
+- commit の前に `/code-review high` を実行する
