@@ -13,9 +13,6 @@ service TicketService {
   // CreateTicketWithEvent は event と ticket を 1 トランザクションで同時登録する。
   // ログインユーザーなら誰でも実行でき、立替者は実行者になる。
   rpc CreateTicketWithEvent(CreateTicketWithEventRequest) returns (CreateTicketWithEventResponse);
-  // UpdateTicket は ticket 本体を更新する。
-  // admin もしくは立替者のみ実行可能。新しい立替者は ticket の参加者の中から選ぶ。
-  rpc UpdateTicket(UpdateTicketRequest) returns (UpdateTicketResponse);
   // UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
   // admin もしくは立替者のみ実行可能（event 編集権限は立替者にも開放）。
   // 同 event に他の ticket がある場合、event の更新内容はそれら全てに波及する。
@@ -131,33 +128,6 @@ message CreateTicketResponse {
   Ticket ticket = 1;
 }
 
-message UpdateTicketRequest {
-  string ticket_id = 1;
-  reserved 2;
-  reserved "attended_on";
-  // 一人あたりの精算額（円、0 以上）。
-  int32 price_per_person = 3;
-  // 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
-  string meeting_at = 4;
-  // 集合場所（空文字なら未設定）。
-  string meeting_place = 5;
-  // 開演日時（RFC3339, JST）。
-  string start_at = 6;
-  // 立替者の user id。ticket の参加者のいずれかを指定する。
-  string purchased_by_user_id = 7;
-  // このチケット 1 枚で参加できる最大人数。1 以上、
-  // 現在の参加者数 + unregistered_participants_count 以上である必要がある。
-  int32 max_participants = 8;
-  // 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
-  int32 unregistered_participants_count = 9;
-  // チケットの共有メモ（空文字なら未設定）。2000 文字以内。
-  string memo = 10;
-}
-
-message UpdateTicketResponse {
-  Ticket ticket = 1;
-}
-
 message CreateTicketWithEventRequest {
   string event_title = 1;
   string event_url = 2;
@@ -200,9 +170,13 @@ message UpdateTicketWithEventRequest {
   optional int32 event_doors_open_minutes_before = 5;
   optional int32 event_entry_deadline_minutes_before = 6;
   int32 event_expected_duration_minutes = 7;
+  // 一人あたりの精算額（円、0 以上）。
   int32 price_per_person = 8;
+  // 集合日時（RFC3339, JST。空文字なら未設定）。
   string meeting_at = 9;
+  // 集合場所（空文字なら未設定）。
   string meeting_place = 10;
+  // 開演日時（RFC3339, JST）。
   string start_at = 11;
   // 立替者の user id。ticket の参加者のいずれかを指定する。
   string purchased_by_user_id = 12;

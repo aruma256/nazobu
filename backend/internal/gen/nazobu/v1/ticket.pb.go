@@ -634,167 +634,6 @@ func (x *CreateTicketResponse) GetTicket() *Ticket {
 	return nil
 }
 
-type UpdateTicketRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	TicketId string                 `protobuf:"bytes,1,opt,name=ticket_id,json=ticketId,proto3" json:"ticket_id,omitempty"`
-	// 一人あたりの精算額（円、0 以上）。
-	PricePerPerson int32 `protobuf:"varint,3,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
-	// 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
-	MeetingAt string `protobuf:"bytes,4,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	// 集合場所（空文字なら未設定）。
-	MeetingPlace string `protobuf:"bytes,5,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
-	// 開演日時（RFC3339, JST）。
-	StartAt string `protobuf:"bytes,6,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
-	// 立替者の user id。ticket の参加者のいずれかを指定する。
-	PurchasedByUserId string `protobuf:"bytes,7,opt,name=purchased_by_user_id,json=purchasedByUserId,proto3" json:"purchased_by_user_id,omitempty"`
-	// このチケット 1 枚で参加できる最大人数。1 以上、
-	// 現在の参加者数 + unregistered_participants_count 以上である必要がある。
-	MaxParticipants int32 `protobuf:"varint,8,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
-	// 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
-	UnregisteredParticipantsCount int32 `protobuf:"varint,9,opt,name=unregistered_participants_count,json=unregisteredParticipantsCount,proto3" json:"unregistered_participants_count,omitempty"`
-	// チケットの共有メモ（空文字なら未設定）。2000 文字以内。
-	Memo          string `protobuf:"bytes,10,opt,name=memo,proto3" json:"memo,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateTicketRequest) Reset() {
-	*x = UpdateTicketRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateTicketRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateTicketRequest) ProtoMessage() {}
-
-func (x *UpdateTicketRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateTicketRequest.ProtoReflect.Descriptor instead.
-func (*UpdateTicketRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *UpdateTicketRequest) GetTicketId() string {
-	if x != nil {
-		return x.TicketId
-	}
-	return ""
-}
-
-func (x *UpdateTicketRequest) GetPricePerPerson() int32 {
-	if x != nil {
-		return x.PricePerPerson
-	}
-	return 0
-}
-
-func (x *UpdateTicketRequest) GetMeetingAt() string {
-	if x != nil {
-		return x.MeetingAt
-	}
-	return ""
-}
-
-func (x *UpdateTicketRequest) GetMeetingPlace() string {
-	if x != nil {
-		return x.MeetingPlace
-	}
-	return ""
-}
-
-func (x *UpdateTicketRequest) GetStartAt() string {
-	if x != nil {
-		return x.StartAt
-	}
-	return ""
-}
-
-func (x *UpdateTicketRequest) GetPurchasedByUserId() string {
-	if x != nil {
-		return x.PurchasedByUserId
-	}
-	return ""
-}
-
-func (x *UpdateTicketRequest) GetMaxParticipants() int32 {
-	if x != nil {
-		return x.MaxParticipants
-	}
-	return 0
-}
-
-func (x *UpdateTicketRequest) GetUnregisteredParticipantsCount() int32 {
-	if x != nil {
-		return x.UnregisteredParticipantsCount
-	}
-	return 0
-}
-
-func (x *UpdateTicketRequest) GetMemo() string {
-	if x != nil {
-		return x.Memo
-	}
-	return ""
-}
-
-type UpdateTicketResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ticket        *Ticket                `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateTicketResponse) Reset() {
-	*x = UpdateTicketResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateTicketResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateTicketResponse) ProtoMessage() {}
-
-func (x *UpdateTicketResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateTicketResponse.ProtoReflect.Descriptor instead.
-func (*UpdateTicketResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *UpdateTicketResponse) GetTicket() *Ticket {
-	if x != nil {
-		return x.Ticket
-	}
-	return nil
-}
-
 type CreateTicketWithEventRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	EventTitle string                 `protobuf:"bytes,1,opt,name=event_title,json=eventTitle,proto3" json:"event_title,omitempty"`
@@ -830,7 +669,7 @@ type CreateTicketWithEventRequest struct {
 
 func (x *CreateTicketWithEventRequest) Reset() {
 	*x = CreateTicketWithEventRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[10]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +681,7 @@ func (x *CreateTicketWithEventRequest) String() string {
 func (*CreateTicketWithEventRequest) ProtoMessage() {}
 
 func (x *CreateTicketWithEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[10]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +694,7 @@ func (x *CreateTicketWithEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTicketWithEventRequest.ProtoReflect.Descriptor instead.
 func (*CreateTicketWithEventRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{10}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateTicketWithEventRequest) GetEventTitle() string {
@@ -965,7 +804,7 @@ type CreateTicketWithEventResponse struct {
 
 func (x *CreateTicketWithEventResponse) Reset() {
 	*x = CreateTicketWithEventResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[11]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +816,7 @@ func (x *CreateTicketWithEventResponse) String() string {
 func (*CreateTicketWithEventResponse) ProtoMessage() {}
 
 func (x *CreateTicketWithEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[11]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +829,7 @@ func (x *CreateTicketWithEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTicketWithEventResponse.ProtoReflect.Descriptor instead.
 func (*CreateTicketWithEventResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{11}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateTicketWithEventResponse) GetTicket() *Ticket {
@@ -1009,10 +848,14 @@ type UpdateTicketWithEventRequest struct {
 	EventDoorsOpenMinutesBefore     *int32                 `protobuf:"varint,5,opt,name=event_doors_open_minutes_before,json=eventDoorsOpenMinutesBefore,proto3,oneof" json:"event_doors_open_minutes_before,omitempty"`
 	EventEntryDeadlineMinutesBefore *int32                 `protobuf:"varint,6,opt,name=event_entry_deadline_minutes_before,json=eventEntryDeadlineMinutesBefore,proto3,oneof" json:"event_entry_deadline_minutes_before,omitempty"`
 	EventExpectedDurationMinutes    int32                  `protobuf:"varint,7,opt,name=event_expected_duration_minutes,json=eventExpectedDurationMinutes,proto3" json:"event_expected_duration_minutes,omitempty"`
-	PricePerPerson                  int32                  `protobuf:"varint,8,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
-	MeetingAt                       string                 `protobuf:"bytes,9,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	MeetingPlace                    string                 `protobuf:"bytes,10,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
-	StartAt                         string                 `protobuf:"bytes,11,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
+	// 一人あたりの精算額（円、0 以上）。
+	PricePerPerson int32 `protobuf:"varint,8,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
+	// 集合日時（RFC3339, JST。空文字なら未設定）。
+	MeetingAt string `protobuf:"bytes,9,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
+	// 集合場所（空文字なら未設定）。
+	MeetingPlace string `protobuf:"bytes,10,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
+	// 開演日時（RFC3339, JST）。
+	StartAt string `protobuf:"bytes,11,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
 	// 立替者の user id。ticket の参加者のいずれかを指定する。
 	PurchasedByUserId string `protobuf:"bytes,12,opt,name=purchased_by_user_id,json=purchasedByUserId,proto3" json:"purchased_by_user_id,omitempty"`
 	// 1 以上、現在の参加者数 + unregistered_participants_count 以上である必要がある。
@@ -1027,7 +870,7 @@ type UpdateTicketWithEventRequest struct {
 
 func (x *UpdateTicketWithEventRequest) Reset() {
 	*x = UpdateTicketWithEventRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[12]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1039,7 +882,7 @@ func (x *UpdateTicketWithEventRequest) String() string {
 func (*UpdateTicketWithEventRequest) ProtoMessage() {}
 
 func (x *UpdateTicketWithEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[12]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1052,7 +895,7 @@ func (x *UpdateTicketWithEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTicketWithEventRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTicketWithEventRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{12}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateTicketWithEventRequest) GetTicketId() string {
@@ -1169,7 +1012,7 @@ type UpdateTicketWithEventResponse struct {
 
 func (x *UpdateTicketWithEventResponse) Reset() {
 	*x = UpdateTicketWithEventResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[13]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1181,7 +1024,7 @@ func (x *UpdateTicketWithEventResponse) String() string {
 func (*UpdateTicketWithEventResponse) ProtoMessage() {}
 
 func (x *UpdateTicketWithEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[13]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1194,7 +1037,7 @@ func (x *UpdateTicketWithEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTicketWithEventResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTicketWithEventResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{13}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateTicketWithEventResponse) GetTicket() *Ticket {
@@ -1215,7 +1058,7 @@ type AddTicketParticipantsRequest struct {
 
 func (x *AddTicketParticipantsRequest) Reset() {
 	*x = AddTicketParticipantsRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[14]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1227,7 +1070,7 @@ func (x *AddTicketParticipantsRequest) String() string {
 func (*AddTicketParticipantsRequest) ProtoMessage() {}
 
 func (x *AddTicketParticipantsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[14]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1240,7 +1083,7 @@ func (x *AddTicketParticipantsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTicketParticipantsRequest.ProtoReflect.Descriptor instead.
 func (*AddTicketParticipantsRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{14}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *AddTicketParticipantsRequest) GetTicketId() string {
@@ -1265,7 +1108,7 @@ type AddTicketParticipantsResponse struct {
 
 func (x *AddTicketParticipantsResponse) Reset() {
 	*x = AddTicketParticipantsResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[15]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1277,7 +1120,7 @@ func (x *AddTicketParticipantsResponse) String() string {
 func (*AddTicketParticipantsResponse) ProtoMessage() {}
 
 func (x *AddTicketParticipantsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[15]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1290,7 +1133,7 @@ func (x *AddTicketParticipantsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddTicketParticipantsResponse.ProtoReflect.Descriptor instead.
 func (*AddTicketParticipantsResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{15}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{13}
 }
 
 type RemoveTicketParticipantRequest struct {
@@ -1303,7 +1146,7 @@ type RemoveTicketParticipantRequest struct {
 
 func (x *RemoveTicketParticipantRequest) Reset() {
 	*x = RemoveTicketParticipantRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[16]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1315,7 +1158,7 @@ func (x *RemoveTicketParticipantRequest) String() string {
 func (*RemoveTicketParticipantRequest) ProtoMessage() {}
 
 func (x *RemoveTicketParticipantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[16]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1328,7 +1171,7 @@ func (x *RemoveTicketParticipantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveTicketParticipantRequest.ProtoReflect.Descriptor instead.
 func (*RemoveTicketParticipantRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{16}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RemoveTicketParticipantRequest) GetTicketId() string {
@@ -1353,7 +1196,7 @@ type RemoveTicketParticipantResponse struct {
 
 func (x *RemoveTicketParticipantResponse) Reset() {
 	*x = RemoveTicketParticipantResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[17]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1365,7 +1208,7 @@ func (x *RemoveTicketParticipantResponse) String() string {
 func (*RemoveTicketParticipantResponse) ProtoMessage() {}
 
 func (x *RemoveTicketParticipantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[17]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1378,7 +1221,7 @@ func (x *RemoveTicketParticipantResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveTicketParticipantResponse.ProtoReflect.Descriptor instead.
 func (*RemoveTicketParticipantResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{17}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{15}
 }
 
 type UpdateTicketParticipantSettlementRequest struct {
@@ -1393,7 +1236,7 @@ type UpdateTicketParticipantSettlementRequest struct {
 
 func (x *UpdateTicketParticipantSettlementRequest) Reset() {
 	*x = UpdateTicketParticipantSettlementRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[18]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1405,7 +1248,7 @@ func (x *UpdateTicketParticipantSettlementRequest) String() string {
 func (*UpdateTicketParticipantSettlementRequest) ProtoMessage() {}
 
 func (x *UpdateTicketParticipantSettlementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[18]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1418,7 +1261,7 @@ func (x *UpdateTicketParticipantSettlementRequest) ProtoReflect() protoreflect.M
 
 // Deprecated: Use UpdateTicketParticipantSettlementRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTicketParticipantSettlementRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{18}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateTicketParticipantSettlementRequest) GetTicketId() string {
@@ -1450,7 +1293,7 @@ type UpdateTicketParticipantSettlementResponse struct {
 
 func (x *UpdateTicketParticipantSettlementResponse) Reset() {
 	*x = UpdateTicketParticipantSettlementResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[19]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1462,7 +1305,7 @@ func (x *UpdateTicketParticipantSettlementResponse) String() string {
 func (*UpdateTicketParticipantSettlementResponse) ProtoMessage() {}
 
 func (x *UpdateTicketParticipantSettlementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[19]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1475,7 +1318,7 @@ func (x *UpdateTicketParticipantSettlementResponse) ProtoReflect() protoreflect.
 
 // Deprecated: Use UpdateTicketParticipantSettlementResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTicketParticipantSettlementResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{19}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{17}
 }
 
 type GrantTicketSpoilerChannelAccessRequest struct {
@@ -1487,7 +1330,7 @@ type GrantTicketSpoilerChannelAccessRequest struct {
 
 func (x *GrantTicketSpoilerChannelAccessRequest) Reset() {
 	*x = GrantTicketSpoilerChannelAccessRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[20]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +1342,7 @@ func (x *GrantTicketSpoilerChannelAccessRequest) String() string {
 func (*GrantTicketSpoilerChannelAccessRequest) ProtoMessage() {}
 
 func (x *GrantTicketSpoilerChannelAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[20]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1512,7 +1355,7 @@ func (x *GrantTicketSpoilerChannelAccessRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GrantTicketSpoilerChannelAccessRequest.ProtoReflect.Descriptor instead.
 func (*GrantTicketSpoilerChannelAccessRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{20}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GrantTicketSpoilerChannelAccessRequest) GetTicketId() string {
@@ -1533,7 +1376,7 @@ type GrantTicketSpoilerChannelAccessResponse struct {
 
 func (x *GrantTicketSpoilerChannelAccessResponse) Reset() {
 	*x = GrantTicketSpoilerChannelAccessResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[21]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1545,7 +1388,7 @@ func (x *GrantTicketSpoilerChannelAccessResponse) String() string {
 func (*GrantTicketSpoilerChannelAccessResponse) ProtoMessage() {}
 
 func (x *GrantTicketSpoilerChannelAccessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[21]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,7 +1401,7 @@ func (x *GrantTicketSpoilerChannelAccessResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GrantTicketSpoilerChannelAccessResponse.ProtoReflect.Descriptor instead.
 func (*GrantTicketSpoilerChannelAccessResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{21}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GrantTicketSpoilerChannelAccessResponse) GetDiscordChannelUrl() string {
@@ -1584,7 +1427,7 @@ type DeleteTicketRequest struct {
 
 func (x *DeleteTicketRequest) Reset() {
 	*x = DeleteTicketRequest{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[22]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1596,7 +1439,7 @@ func (x *DeleteTicketRequest) String() string {
 func (*DeleteTicketRequest) ProtoMessage() {}
 
 func (x *DeleteTicketRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[22]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1609,7 +1452,7 @@ func (x *DeleteTicketRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTicketRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTicketRequest) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{22}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteTicketRequest) GetTicketId() string {
@@ -1627,7 +1470,7 @@ type DeleteTicketResponse struct {
 
 func (x *DeleteTicketResponse) Reset() {
 	*x = DeleteTicketResponse{}
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[23]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1639,7 +1482,7 @@ func (x *DeleteTicketResponse) String() string {
 func (*DeleteTicketResponse) ProtoMessage() {}
 
 func (x *DeleteTicketResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nazobu_v1_ticket_proto_msgTypes[23]
+	mi := &file_nazobu_v1_ticket_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1652,7 +1495,7 @@ func (x *DeleteTicketResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTicketResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTicketResponse) Descriptor() ([]byte, []int) {
-	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{23}
+	return file_nazobu_v1_ticket_proto_rawDescGZIP(), []int{21}
 }
 
 var File_nazobu_v1_ticket_proto protoreflect.FileDescriptor
@@ -1710,20 +1553,6 @@ const file_nazobu_v1_ticket_proto_rawDesc = "" +
 	"\x04memo\x18\n" +
 	" \x01(\tR\x04memoJ\x04\b\x02\x10\x03R\vattended_on\"A\n" +
 	"\x14CreateTicketResponse\x12)\n" +
-	"\x06ticket\x18\x01 \x01(\v2\x11.nazobu.v1.TicketR\x06ticket\"\x86\x03\n" +
-	"\x13UpdateTicketRequest\x12\x1b\n" +
-	"\tticket_id\x18\x01 \x01(\tR\bticketId\x12(\n" +
-	"\x10price_per_person\x18\x03 \x01(\x05R\x0epricePerPerson\x12\x1d\n" +
-	"\n" +
-	"meeting_at\x18\x04 \x01(\tR\tmeetingAt\x12#\n" +
-	"\rmeeting_place\x18\x05 \x01(\tR\fmeetingPlace\x12\x19\n" +
-	"\bstart_at\x18\x06 \x01(\tR\astartAt\x12/\n" +
-	"\x14purchased_by_user_id\x18\a \x01(\tR\x11purchasedByUserId\x12)\n" +
-	"\x10max_participants\x18\b \x01(\x05R\x0fmaxParticipants\x12F\n" +
-	"\x1funregistered_participants_count\x18\t \x01(\x05R\x1dunregisteredParticipantsCount\x12\x12\n" +
-	"\x04memo\x18\n" +
-	" \x01(\tR\x04memoJ\x04\b\x02\x10\x03R\vattended_on\"A\n" +
-	"\x14UpdateTicketResponse\x12)\n" +
 	"\x06ticket\x18\x01 \x01(\v2\x11.nazobu.v1.TicketR\x06ticket\"\xfc\x05\n" +
 	"\x1cCreateTicketWithEventRequest\x12\x1f\n" +
 	"\vevent_title\x18\x01 \x01(\tR\n" +
@@ -1790,13 +1619,12 @@ const file_nazobu_v1_ticket_proto_rawDesc = "" +
 	"\x0fchannel_created\x18\x02 \x01(\bR\x0echannelCreated\"2\n" +
 	"\x13DeleteTicketRequest\x12\x1b\n" +
 	"\tticket_id\x18\x01 \x01(\tR\bticketId\"\x16\n" +
-	"\x14DeleteTicketResponse2\xea\b\n" +
+	"\x14DeleteTicketResponse2\x99\b\n" +
 	"\rTicketService\x12L\n" +
 	"\vListTickets\x12\x1d.nazobu.v1.ListTicketsRequest\x1a\x1e.nazobu.v1.ListTicketsResponse\x12F\n" +
 	"\tGetTicket\x12\x1b.nazobu.v1.GetTicketRequest\x1a\x1c.nazobu.v1.GetTicketResponse\x12O\n" +
 	"\fCreateTicket\x12\x1e.nazobu.v1.CreateTicketRequest\x1a\x1f.nazobu.v1.CreateTicketResponse\x12j\n" +
-	"\x15CreateTicketWithEvent\x12'.nazobu.v1.CreateTicketWithEventRequest\x1a(.nazobu.v1.CreateTicketWithEventResponse\x12O\n" +
-	"\fUpdateTicket\x12\x1e.nazobu.v1.UpdateTicketRequest\x1a\x1f.nazobu.v1.UpdateTicketResponse\x12j\n" +
+	"\x15CreateTicketWithEvent\x12'.nazobu.v1.CreateTicketWithEventRequest\x1a(.nazobu.v1.CreateTicketWithEventResponse\x12j\n" +
 	"\x15UpdateTicketWithEvent\x12'.nazobu.v1.UpdateTicketWithEventRequest\x1a(.nazobu.v1.UpdateTicketWithEventResponse\x12j\n" +
 	"\x15AddTicketParticipants\x12'.nazobu.v1.AddTicketParticipantsRequest\x1a(.nazobu.v1.AddTicketParticipantsResponse\x12p\n" +
 	"\x17RemoveTicketParticipant\x12).nazobu.v1.RemoveTicketParticipantRequest\x1a*.nazobu.v1.RemoveTicketParticipantResponse\x12\x8e\x01\n" +
@@ -1816,7 +1644,7 @@ func file_nazobu_v1_ticket_proto_rawDescGZIP() []byte {
 	return file_nazobu_v1_ticket_proto_rawDescData
 }
 
-var file_nazobu_v1_ticket_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_nazobu_v1_ticket_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_nazobu_v1_ticket_proto_goTypes = []any{
 	(*ListTicketsRequest)(nil),                        // 0: nazobu.v1.ListTicketsRequest
 	(*ListTicketsResponse)(nil),                       // 1: nazobu.v1.ListTicketsResponse
@@ -1826,58 +1654,53 @@ var file_nazobu_v1_ticket_proto_goTypes = []any{
 	(*TicketParticipant)(nil),                         // 5: nazobu.v1.TicketParticipant
 	(*CreateTicketRequest)(nil),                       // 6: nazobu.v1.CreateTicketRequest
 	(*CreateTicketResponse)(nil),                      // 7: nazobu.v1.CreateTicketResponse
-	(*UpdateTicketRequest)(nil),                       // 8: nazobu.v1.UpdateTicketRequest
-	(*UpdateTicketResponse)(nil),                      // 9: nazobu.v1.UpdateTicketResponse
-	(*CreateTicketWithEventRequest)(nil),              // 10: nazobu.v1.CreateTicketWithEventRequest
-	(*CreateTicketWithEventResponse)(nil),             // 11: nazobu.v1.CreateTicketWithEventResponse
-	(*UpdateTicketWithEventRequest)(nil),              // 12: nazobu.v1.UpdateTicketWithEventRequest
-	(*UpdateTicketWithEventResponse)(nil),             // 13: nazobu.v1.UpdateTicketWithEventResponse
-	(*AddTicketParticipantsRequest)(nil),              // 14: nazobu.v1.AddTicketParticipantsRequest
-	(*AddTicketParticipantsResponse)(nil),             // 15: nazobu.v1.AddTicketParticipantsResponse
-	(*RemoveTicketParticipantRequest)(nil),            // 16: nazobu.v1.RemoveTicketParticipantRequest
-	(*RemoveTicketParticipantResponse)(nil),           // 17: nazobu.v1.RemoveTicketParticipantResponse
-	(*UpdateTicketParticipantSettlementRequest)(nil),  // 18: nazobu.v1.UpdateTicketParticipantSettlementRequest
-	(*UpdateTicketParticipantSettlementResponse)(nil), // 19: nazobu.v1.UpdateTicketParticipantSettlementResponse
-	(*GrantTicketSpoilerChannelAccessRequest)(nil),    // 20: nazobu.v1.GrantTicketSpoilerChannelAccessRequest
-	(*GrantTicketSpoilerChannelAccessResponse)(nil),   // 21: nazobu.v1.GrantTicketSpoilerChannelAccessResponse
-	(*DeleteTicketRequest)(nil),                       // 22: nazobu.v1.DeleteTicketRequest
-	(*DeleteTicketResponse)(nil),                      // 23: nazobu.v1.DeleteTicketResponse
+	(*CreateTicketWithEventRequest)(nil),              // 8: nazobu.v1.CreateTicketWithEventRequest
+	(*CreateTicketWithEventResponse)(nil),             // 9: nazobu.v1.CreateTicketWithEventResponse
+	(*UpdateTicketWithEventRequest)(nil),              // 10: nazobu.v1.UpdateTicketWithEventRequest
+	(*UpdateTicketWithEventResponse)(nil),             // 11: nazobu.v1.UpdateTicketWithEventResponse
+	(*AddTicketParticipantsRequest)(nil),              // 12: nazobu.v1.AddTicketParticipantsRequest
+	(*AddTicketParticipantsResponse)(nil),             // 13: nazobu.v1.AddTicketParticipantsResponse
+	(*RemoveTicketParticipantRequest)(nil),            // 14: nazobu.v1.RemoveTicketParticipantRequest
+	(*RemoveTicketParticipantResponse)(nil),           // 15: nazobu.v1.RemoveTicketParticipantResponse
+	(*UpdateTicketParticipantSettlementRequest)(nil),  // 16: nazobu.v1.UpdateTicketParticipantSettlementRequest
+	(*UpdateTicketParticipantSettlementResponse)(nil), // 17: nazobu.v1.UpdateTicketParticipantSettlementResponse
+	(*GrantTicketSpoilerChannelAccessRequest)(nil),    // 18: nazobu.v1.GrantTicketSpoilerChannelAccessRequest
+	(*GrantTicketSpoilerChannelAccessResponse)(nil),   // 19: nazobu.v1.GrantTicketSpoilerChannelAccessResponse
+	(*DeleteTicketRequest)(nil),                       // 20: nazobu.v1.DeleteTicketRequest
+	(*DeleteTicketResponse)(nil),                      // 21: nazobu.v1.DeleteTicketResponse
 }
 var file_nazobu_v1_ticket_proto_depIdxs = []int32{
 	2,  // 0: nazobu.v1.ListTicketsResponse.tickets:type_name -> nazobu.v1.Ticket
 	2,  // 1: nazobu.v1.GetTicketResponse.ticket:type_name -> nazobu.v1.Ticket
 	5,  // 2: nazobu.v1.GetTicketResponse.participants:type_name -> nazobu.v1.TicketParticipant
 	2,  // 3: nazobu.v1.CreateTicketResponse.ticket:type_name -> nazobu.v1.Ticket
-	2,  // 4: nazobu.v1.UpdateTicketResponse.ticket:type_name -> nazobu.v1.Ticket
-	2,  // 5: nazobu.v1.CreateTicketWithEventResponse.ticket:type_name -> nazobu.v1.Ticket
-	2,  // 6: nazobu.v1.UpdateTicketWithEventResponse.ticket:type_name -> nazobu.v1.Ticket
-	0,  // 7: nazobu.v1.TicketService.ListTickets:input_type -> nazobu.v1.ListTicketsRequest
-	3,  // 8: nazobu.v1.TicketService.GetTicket:input_type -> nazobu.v1.GetTicketRequest
-	6,  // 9: nazobu.v1.TicketService.CreateTicket:input_type -> nazobu.v1.CreateTicketRequest
-	10, // 10: nazobu.v1.TicketService.CreateTicketWithEvent:input_type -> nazobu.v1.CreateTicketWithEventRequest
-	8,  // 11: nazobu.v1.TicketService.UpdateTicket:input_type -> nazobu.v1.UpdateTicketRequest
-	12, // 12: nazobu.v1.TicketService.UpdateTicketWithEvent:input_type -> nazobu.v1.UpdateTicketWithEventRequest
-	14, // 13: nazobu.v1.TicketService.AddTicketParticipants:input_type -> nazobu.v1.AddTicketParticipantsRequest
-	16, // 14: nazobu.v1.TicketService.RemoveTicketParticipant:input_type -> nazobu.v1.RemoveTicketParticipantRequest
-	18, // 15: nazobu.v1.TicketService.UpdateTicketParticipantSettlement:input_type -> nazobu.v1.UpdateTicketParticipantSettlementRequest
-	20, // 16: nazobu.v1.TicketService.GrantTicketSpoilerChannelAccess:input_type -> nazobu.v1.GrantTicketSpoilerChannelAccessRequest
-	22, // 17: nazobu.v1.TicketService.DeleteTicket:input_type -> nazobu.v1.DeleteTicketRequest
-	1,  // 18: nazobu.v1.TicketService.ListTickets:output_type -> nazobu.v1.ListTicketsResponse
-	4,  // 19: nazobu.v1.TicketService.GetTicket:output_type -> nazobu.v1.GetTicketResponse
-	7,  // 20: nazobu.v1.TicketService.CreateTicket:output_type -> nazobu.v1.CreateTicketResponse
-	11, // 21: nazobu.v1.TicketService.CreateTicketWithEvent:output_type -> nazobu.v1.CreateTicketWithEventResponse
-	9,  // 22: nazobu.v1.TicketService.UpdateTicket:output_type -> nazobu.v1.UpdateTicketResponse
-	13, // 23: nazobu.v1.TicketService.UpdateTicketWithEvent:output_type -> nazobu.v1.UpdateTicketWithEventResponse
-	15, // 24: nazobu.v1.TicketService.AddTicketParticipants:output_type -> nazobu.v1.AddTicketParticipantsResponse
-	17, // 25: nazobu.v1.TicketService.RemoveTicketParticipant:output_type -> nazobu.v1.RemoveTicketParticipantResponse
-	19, // 26: nazobu.v1.TicketService.UpdateTicketParticipantSettlement:output_type -> nazobu.v1.UpdateTicketParticipantSettlementResponse
-	21, // 27: nazobu.v1.TicketService.GrantTicketSpoilerChannelAccess:output_type -> nazobu.v1.GrantTicketSpoilerChannelAccessResponse
-	23, // 28: nazobu.v1.TicketService.DeleteTicket:output_type -> nazobu.v1.DeleteTicketResponse
-	18, // [18:29] is the sub-list for method output_type
-	7,  // [7:18] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	2,  // 4: nazobu.v1.CreateTicketWithEventResponse.ticket:type_name -> nazobu.v1.Ticket
+	2,  // 5: nazobu.v1.UpdateTicketWithEventResponse.ticket:type_name -> nazobu.v1.Ticket
+	0,  // 6: nazobu.v1.TicketService.ListTickets:input_type -> nazobu.v1.ListTicketsRequest
+	3,  // 7: nazobu.v1.TicketService.GetTicket:input_type -> nazobu.v1.GetTicketRequest
+	6,  // 8: nazobu.v1.TicketService.CreateTicket:input_type -> nazobu.v1.CreateTicketRequest
+	8,  // 9: nazobu.v1.TicketService.CreateTicketWithEvent:input_type -> nazobu.v1.CreateTicketWithEventRequest
+	10, // 10: nazobu.v1.TicketService.UpdateTicketWithEvent:input_type -> nazobu.v1.UpdateTicketWithEventRequest
+	12, // 11: nazobu.v1.TicketService.AddTicketParticipants:input_type -> nazobu.v1.AddTicketParticipantsRequest
+	14, // 12: nazobu.v1.TicketService.RemoveTicketParticipant:input_type -> nazobu.v1.RemoveTicketParticipantRequest
+	16, // 13: nazobu.v1.TicketService.UpdateTicketParticipantSettlement:input_type -> nazobu.v1.UpdateTicketParticipantSettlementRequest
+	18, // 14: nazobu.v1.TicketService.GrantTicketSpoilerChannelAccess:input_type -> nazobu.v1.GrantTicketSpoilerChannelAccessRequest
+	20, // 15: nazobu.v1.TicketService.DeleteTicket:input_type -> nazobu.v1.DeleteTicketRequest
+	1,  // 16: nazobu.v1.TicketService.ListTickets:output_type -> nazobu.v1.ListTicketsResponse
+	4,  // 17: nazobu.v1.TicketService.GetTicket:output_type -> nazobu.v1.GetTicketResponse
+	7,  // 18: nazobu.v1.TicketService.CreateTicket:output_type -> nazobu.v1.CreateTicketResponse
+	9,  // 19: nazobu.v1.TicketService.CreateTicketWithEvent:output_type -> nazobu.v1.CreateTicketWithEventResponse
+	11, // 20: nazobu.v1.TicketService.UpdateTicketWithEvent:output_type -> nazobu.v1.UpdateTicketWithEventResponse
+	13, // 21: nazobu.v1.TicketService.AddTicketParticipants:output_type -> nazobu.v1.AddTicketParticipantsResponse
+	15, // 22: nazobu.v1.TicketService.RemoveTicketParticipant:output_type -> nazobu.v1.RemoveTicketParticipantResponse
+	17, // 23: nazobu.v1.TicketService.UpdateTicketParticipantSettlement:output_type -> nazobu.v1.UpdateTicketParticipantSettlementResponse
+	19, // 24: nazobu.v1.TicketService.GrantTicketSpoilerChannelAccess:output_type -> nazobu.v1.GrantTicketSpoilerChannelAccessResponse
+	21, // 25: nazobu.v1.TicketService.DeleteTicket:output_type -> nazobu.v1.DeleteTicketResponse
+	16, // [16:26] is the sub-list for method output_type
+	6,  // [6:16] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_nazobu_v1_ticket_proto_init() }
@@ -1886,15 +1709,15 @@ func file_nazobu_v1_ticket_proto_init() {
 		return
 	}
 	file_nazobu_v1_ticket_proto_msgTypes[2].OneofWrappers = []any{}
+	file_nazobu_v1_ticket_proto_msgTypes[8].OneofWrappers = []any{}
 	file_nazobu_v1_ticket_proto_msgTypes[10].OneofWrappers = []any{}
-	file_nazobu_v1_ticket_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nazobu_v1_ticket_proto_rawDesc), len(file_nazobu_v1_ticket_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

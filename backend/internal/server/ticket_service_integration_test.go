@@ -272,27 +272,30 @@ func TestIntegrationTicketMemo(t *testing.T) {
 		t.Errorf("ListTickets の memo = %q, want %q", got, wantMemo)
 	}
 
-	updateRequest := func(memo string) *nazobuv1.UpdateTicketRequest {
-		return &nazobuv1.UpdateTicketRequest{
-			TicketId:          ticketID,
-			StartAt:           "2026-08-01T14:00:00+09:00",
-			PricePerPerson:    3000,
-			MaxParticipants:   2,
-			PurchasedByUserId: adminID,
-			Memo:              memo,
+	updateRequest := func(memo string) *nazobuv1.UpdateTicketWithEventRequest {
+		return &nazobuv1.UpdateTicketWithEventRequest{
+			TicketId:                     ticketID,
+			EventTitle:                   "テスト公演",
+			EventUrl:                     "https://example.com/event",
+			EventExpectedDurationMinutes: 60,
+			StartAt:                      "2026-08-01T14:00:00+09:00",
+			PricePerPerson:               3000,
+			MaxParticipants:              2,
+			PurchasedByUserId:            adminID,
+			Memo:                         memo,
 		}
 	}
 
 	forbiddenReq := connect.NewRequest(updateRequest("書き換え"))
 	setSessionCookie(t, db, forbiddenReq, memberID)
-	_, err = svc.UpdateTicket(ctx, forbiddenReq)
+	_, err = svc.UpdateTicketWithEvent(ctx, forbiddenReq)
 	if got := connectCode(t, err); got != connect.CodePermissionDenied {
 		t.Errorf("code = %v, want %v", got, connect.CodePermissionDenied)
 	}
 
 	tooLongReq := connect.NewRequest(updateRequest(strings.Repeat("謎", ticketMemoMaxChars+1)))
 	setSessionCookie(t, db, tooLongReq, adminID)
-	_, err = svc.UpdateTicket(ctx, tooLongReq)
+	_, err = svc.UpdateTicketWithEvent(ctx, tooLongReq)
 	if got := connectCode(t, err); got != connect.CodeInvalidArgument {
 		t.Errorf("code = %v, want %v", got, connect.CodeInvalidArgument)
 	}
@@ -300,19 +303,19 @@ func TestIntegrationTicketMemo(t *testing.T) {
 	maxMemo := strings.Repeat("謎", ticketMemoMaxChars)
 	maxReq := connect.NewRequest(updateRequest(maxMemo))
 	setSessionCookie(t, db, maxReq, adminID)
-	maxRes, err := svc.UpdateTicket(ctx, maxReq)
+	maxRes, err := svc.UpdateTicketWithEvent(ctx, maxReq)
 	if err != nil {
-		t.Fatalf("上限ちょうどの UpdateTicket に失敗: %v", err)
+		t.Fatalf("上限ちょうどの UpdateTicketWithEvent に失敗: %v", err)
 	}
 	if got := maxRes.Msg.Ticket.Memo; got != maxMemo {
-		t.Errorf("UpdateTicket 後の memo の文字数 = %d, want %d", utf8.RuneCountInString(got), ticketMemoMaxChars)
+		t.Errorf("UpdateTicketWithEvent 後の memo の文字数 = %d, want %d", utf8.RuneCountInString(got), ticketMemoMaxChars)
 	}
 
 	clearReq := connect.NewRequest(updateRequest(""))
 	setSessionCookie(t, db, clearReq, adminID)
-	clearRes, err := svc.UpdateTicket(ctx, clearReq)
+	clearRes, err := svc.UpdateTicketWithEvent(ctx, clearReq)
 	if err != nil {
-		t.Fatalf("空文字の UpdateTicket に失敗: %v", err)
+		t.Fatalf("空文字の UpdateTicketWithEvent に失敗: %v", err)
 	}
 	if got := clearRes.Msg.Ticket.Memo; got != "" {
 		t.Errorf("memo = %q, want 空", got)
@@ -342,15 +345,18 @@ func TestIntegrationUpdateTicketMaxParticipantsLowerBound(t *testing.T) {
 	}
 	ticketID := createRes.Msg.Ticket.Id
 
-	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketRequest{
-		TicketId:          ticketID,
-		StartAt:           "2026-08-01T14:00:00+09:00",
-		PricePerPerson:    3000,
-		MaxParticipants:   1,
-		PurchasedByUserId: adminID,
+	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketWithEventRequest{
+		TicketId:                     ticketID,
+		EventTitle:                   "テスト公演",
+		EventUrl:                     "https://example.com/event",
+		EventExpectedDurationMinutes: 60,
+		StartAt:                      "2026-08-01T14:00:00+09:00",
+		PricePerPerson:               3000,
+		MaxParticipants:              1,
+		PurchasedByUserId:            adminID,
 	})
 	setSessionCookie(t, db, updateReq, adminID)
-	_, err = svc.UpdateTicket(ctx, updateReq)
+	_, err = svc.UpdateTicketWithEvent(ctx, updateReq)
 	if got := connectCode(t, err); got != connect.CodeFailedPrecondition {
 		t.Errorf("code = %v, want %v", got, connect.CodeFailedPrecondition)
 	}
@@ -404,8 +410,11 @@ func TestIntegrationUnregisteredParticipants(t *testing.T) {
 		t.Errorf("満席時の追加 code = %v, want %v", got, connect.CodeFailedPrecondition)
 	}
 
-	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketRequest{
+	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketWithEventRequest{
 		TicketId:                      ticketID,
+		EventTitle:                    "テスト公演",
+		EventUrl:                      "https://example.com/event",
+		EventExpectedDurationMinutes:  60,
 		StartAt:                       "2026-08-01T14:00:00+09:00",
 		PricePerPerson:                3000,
 		MaxParticipants:               3,
@@ -413,13 +422,16 @@ func TestIntegrationUnregisteredParticipants(t *testing.T) {
 		UnregisteredParticipantsCount: 2,
 	})
 	setSessionCookie(t, db, updateReq, adminID)
-	_, err = svc.UpdateTicket(ctx, updateReq)
+	_, err = svc.UpdateTicketWithEvent(ctx, updateReq)
 	if got := connectCode(t, err); got != connect.CodeFailedPrecondition {
 		t.Errorf("max 減少 code = %v, want %v", got, connect.CodeFailedPrecondition)
 	}
 
-	updateReq = connect.NewRequest(&nazobuv1.UpdateTicketRequest{
+	updateReq = connect.NewRequest(&nazobuv1.UpdateTicketWithEventRequest{
 		TicketId:                      ticketID,
+		EventTitle:                    "テスト公演",
+		EventUrl:                      "https://example.com/event",
+		EventExpectedDurationMinutes:  60,
 		StartAt:                       "2026-08-01T14:00:00+09:00",
 		PricePerPerson:                3000,
 		MaxParticipants:               4,
@@ -427,9 +439,9 @@ func TestIntegrationUnregisteredParticipants(t *testing.T) {
 		UnregisteredParticipantsCount: 1,
 	})
 	setSessionCookie(t, db, updateReq, adminID)
-	updateRes, err := svc.UpdateTicket(ctx, updateReq)
+	updateRes, err := svc.UpdateTicketWithEvent(ctx, updateReq)
 	if err != nil {
-		t.Fatalf("UpdateTicket に失敗: %v", err)
+		t.Fatalf("UpdateTicketWithEvent に失敗: %v", err)
 	}
 	if got := updateRes.Msg.Ticket.UnregisteredParticipantsCount; got != 1 {
 		t.Errorf("更新後の UnregisteredParticipantsCount = %d, want 1", got)
@@ -812,19 +824,23 @@ func TestIntegrationTicketResponseConsistency(t *testing.T) {
 		t.Errorf("CreateTicket の EventDoorsOpenMinutesBefore = %v, want %d", got, doorsOpen)
 	}
 
-	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketRequest{
-		TicketId:          createRes.Msg.Ticket.Id,
-		StartAt:           "2026-09-03T14:00:00+09:00",
-		MaxParticipants:   2,
-		PurchasedByUserId: userID,
+	updateReq := connect.NewRequest(&nazobuv1.UpdateTicketWithEventRequest{
+		TicketId:                     createRes.Msg.Ticket.Id,
+		EventTitle:                   longText,
+		EventUrl:                     "https://example.com/event",
+		EventDoorsOpenMinutesBefore:  &doorsOpen,
+		EventExpectedDurationMinutes: 60,
+		StartAt:                      "2026-09-03T14:00:00+09:00",
+		MaxParticipants:              2,
+		PurchasedByUserId:            userID,
 	})
 	setSessionCookie(t, db, updateReq, userID)
-	updateRes, err := svc.UpdateTicket(ctx, updateReq)
+	updateRes, err := svc.UpdateTicketWithEvent(ctx, updateReq)
 	if err != nil {
-		t.Fatalf("UpdateTicket に失敗: %v", err)
+		t.Fatalf("UpdateTicketWithEvent に失敗: %v", err)
 	}
 	if got := updateRes.Msg.Ticket.EventDoorsOpenMinutesBefore; got == nil || *got != doorsOpen {
-		t.Errorf("UpdateTicket の EventDoorsOpenMinutesBefore = %v, want %d", got, doorsOpen)
+		t.Errorf("UpdateTicketWithEvent の EventDoorsOpenMinutesBefore = %v, want %d", got, doorsOpen)
 	}
 
 	getEventReq := connect.NewRequest(&nazobuv1.GetEventRequest{EventId: eventID})

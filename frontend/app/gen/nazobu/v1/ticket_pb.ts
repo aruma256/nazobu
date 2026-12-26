@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file nazobu/v1/ticket.proto.
  */
 export const file_nazobu_v1_ticket: GenFile = /*@__PURE__*/
-  fileDesc("ChZuYXpvYnUvdjEvdGlja2V0LnByb3RvEgluYXpvYnUudjEiFAoSTGlzdFRpY2tldHNSZXF1ZXN0IjkKE0xpc3RUaWNrZXRzUmVzcG9uc2USIgoHdGlja2V0cxgBIAMoCzIRLm5hem9idS52MS5UaWNrZXQi6wMKBlRpY2tldBIKCgJpZBgBIAEoCRIQCghldmVudF9pZBgCIAEoCRITCgtldmVudF90aXRsZRgDIAEoCRIYChBwcmljZV9wZXJfcGVyc29uGAUgASgFEhIKCm1lZXRpbmdfYXQYBiABKAkSFQoNbWVldGluZ19wbGFjZRgHIAEoCRIWCg5wdXJjaGFzZXJfbmFtZRgIIAEoCRIZChFwYXJ0aWNpcGFudF9uYW1lcxgJIAMoCRIRCglldmVudF91cmwYCiABKAkSEAoIc3RhcnRfYXQYCyABKAkSGAoQbWF4X3BhcnRpY2lwYW50cxgMIAEoBRIXCg9ldmVudF9pbWFnZV91cmwYDSABKAkSJwofZXZlbnRfZXhwZWN0ZWRfZHVyYXRpb25fbWludXRlcxgOIAEoBRIZChFldmVudF9jYXRjaHBocmFzZRgPIAEoCRIsCh9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlGBAgASgFSACIAQESJwofdW5yZWdpc3RlcmVkX3BhcnRpY2lwYW50c19jb3VudBgRIAEoBRIMCgRtZW1vGBIgASgJQiIKIF9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlSgQIBBAFUgthdHRlbmRlZF9vbiIlChBHZXRUaWNrZXRSZXF1ZXN0EhEKCXRpY2tldF9pZBgBIAEoCSKhAQoRR2V0VGlja2V0UmVzcG9uc2USIQoGdGlja2V0GAEgASgLMhEubmF6b2J1LnYxLlRpY2tldBIyCgxwYXJ0aWNpcGFudHMYAiADKAsyHC5uYXpvYnUudjEuVGlja2V0UGFydGljaXBhbnQSEAoIY2FuX2VkaXQYAyABKAgSIwobZGlzY29yZF9zcG9pbGVyX2NoYW5uZWxfdXJsGAQgASgJIlkKEVRpY2tldFBhcnRpY2lwYW50Eg8KB3VzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdzZXR0bGVkGAMgASgIEhQKDGlzX3B1cmNoYXNlchgEIAEoCCKAAgoTQ3JlYXRlVGlja2V0UmVxdWVzdBIQCghldmVudF9pZBgBIAEoCRIYChBwcmljZV9wZXJfcGVyc29uGAMgASgFEhIKCm1lZXRpbmdfYXQYBCABKAkSFQoNbWVldGluZ19wbGFjZRgFIAEoCRIcChRwYXJ0aWNpcGFudF91c2VyX2lkcxgGIAMoCRIQCghzdGFydF9hdBgHIAEoCRIYChBtYXhfcGFydGljaXBhbnRzGAggASgFEicKH3VucmVnaXN0ZXJlZF9wYXJ0aWNpcGFudHNfY291bnQYCSABKAUSDAoEbWVtbxgKIAEoCUoECAIQA1ILYXR0ZW5kZWRfb24iOQoUQ3JlYXRlVGlja2V0UmVzcG9uc2USIQoGdGlja2V0GAEgASgLMhEubmF6b2J1LnYxLlRpY2tldCKBAgoTVXBkYXRlVGlja2V0UmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkSGAoQcHJpY2VfcGVyX3BlcnNvbhgDIAEoBRISCgptZWV0aW5nX2F0GAQgASgJEhUKDW1lZXRpbmdfcGxhY2UYBSABKAkSEAoIc3RhcnRfYXQYBiABKAkSHAoUcHVyY2hhc2VkX2J5X3VzZXJfaWQYByABKAkSGAoQbWF4X3BhcnRpY2lwYW50cxgIIAEoBRInCh91bnJlZ2lzdGVyZWRfcGFydGljaXBhbnRzX2NvdW50GAkgASgFEgwKBG1lbW8YCiABKAlKBAgCEANSC2F0dGVuZGVkX29uIjkKFFVwZGF0ZVRpY2tldFJlc3BvbnNlEiEKBnRpY2tldBgBIAEoCzIRLm5hem9idS52MS5UaWNrZXQi/AMKHENyZWF0ZVRpY2tldFdpdGhFdmVudFJlcXVlc3QSEwoLZXZlbnRfdGl0bGUYASABKAkSEQoJZXZlbnRfdXJsGAIgASgJEhkKEWV2ZW50X2NhdGNocGhyYXNlGAMgASgJEiwKH2V2ZW50X2Rvb3JzX29wZW5fbWludXRlc19iZWZvcmUYBCABKAVIAIgBARIwCiNldmVudF9lbnRyeV9kZWFkbGluZV9taW51dGVzX2JlZm9yZRgFIAEoBUgBiAEBEicKH2V2ZW50X2V4cGVjdGVkX2R1cmF0aW9uX21pbnV0ZXMYBiABKAUSGAoQcHJpY2VfcGVyX3BlcnNvbhgHIAEoBRIQCghzdGFydF9hdBgIIAEoCRISCgptZWV0aW5nX2F0GAkgASgJEhUKDW1lZXRpbmdfcGxhY2UYCiABKAkSHAoUcGFydGljaXBhbnRfdXNlcl9pZHMYCyADKAkSGAoQbWF4X3BhcnRpY2lwYW50cxgMIAEoBRInCh91bnJlZ2lzdGVyZWRfcGFydGljaXBhbnRzX2NvdW50GA0gASgFEgwKBG1lbW8YDiABKAlCIgogX2V2ZW50X2Rvb3JzX29wZW5fbWludXRlc19iZWZvcmVCJgokX2V2ZW50X2VudHJ5X2RlYWRsaW5lX21pbnV0ZXNfYmVmb3JlIkIKHUNyZWF0ZVRpY2tldFdpdGhFdmVudFJlc3BvbnNlEiEKBnRpY2tldBgBIAEoCzIRLm5hem9idS52MS5UaWNrZXQijwQKHFVwZGF0ZVRpY2tldFdpdGhFdmVudFJlcXVlc3QSEQoJdGlja2V0X2lkGAEgASgJEhMKC2V2ZW50X3RpdGxlGAIgASgJEhEKCWV2ZW50X3VybBgDIAEoCRIZChFldmVudF9jYXRjaHBocmFzZRgEIAEoCRIsCh9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlGAUgASgFSACIAQESMAojZXZlbnRfZW50cnlfZGVhZGxpbmVfbWludXRlc19iZWZvcmUYBiABKAVIAYgBARInCh9ldmVudF9leHBlY3RlZF9kdXJhdGlvbl9taW51dGVzGAcgASgFEhgKEHByaWNlX3Blcl9wZXJzb24YCCABKAUSEgoKbWVldGluZ19hdBgJIAEoCRIVCg1tZWV0aW5nX3BsYWNlGAogASgJEhAKCHN0YXJ0X2F0GAsgASgJEhwKFHB1cmNoYXNlZF9ieV91c2VyX2lkGAwgASgJEhgKEG1heF9wYXJ0aWNpcGFudHMYDSABKAUSJwofdW5yZWdpc3RlcmVkX3BhcnRpY2lwYW50c19jb3VudBgOIAEoBRIMCgRtZW1vGA8gASgJQiIKIF9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlQiYKJF9ldmVudF9lbnRyeV9kZWFkbGluZV9taW51dGVzX2JlZm9yZSJCCh1VcGRhdGVUaWNrZXRXaXRoRXZlbnRSZXNwb25zZRIhCgZ0aWNrZXQYASABKAsyES5uYXpvYnUudjEuVGlja2V0IkMKHEFkZFRpY2tldFBhcnRpY2lwYW50c1JlcXVlc3QSEQoJdGlja2V0X2lkGAEgASgJEhAKCHVzZXJfaWRzGAIgAygJIh8KHUFkZFRpY2tldFBhcnRpY2lwYW50c1Jlc3BvbnNlIkQKHlJlbW92ZVRpY2tldFBhcnRpY2lwYW50UmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCSIhCh9SZW1vdmVUaWNrZXRQYXJ0aWNpcGFudFJlc3BvbnNlIl8KKFVwZGF0ZVRpY2tldFBhcnRpY2lwYW50U2V0dGxlbWVudFJlcXVlc3QSEQoJdGlja2V0X2lkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSDwoHc2V0dGxlZBgDIAEoCCIrCilVcGRhdGVUaWNrZXRQYXJ0aWNpcGFudFNldHRsZW1lbnRSZXNwb25zZSI7CiZHcmFudFRpY2tldFNwb2lsZXJDaGFubmVsQWNjZXNzUmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkiXwonR3JhbnRUaWNrZXRTcG9pbGVyQ2hhbm5lbEFjY2Vzc1Jlc3BvbnNlEhsKE2Rpc2NvcmRfY2hhbm5lbF91cmwYASABKAkSFwoPY2hhbm5lbF9jcmVhdGVkGAIgASgIIigKE0RlbGV0ZVRpY2tldFJlcXVlc3QSEQoJdGlja2V0X2lkGAEgASgJIhYKFERlbGV0ZVRpY2tldFJlc3BvbnNlMuoICg1UaWNrZXRTZXJ2aWNlEkwKC0xpc3RUaWNrZXRzEh0ubmF6b2J1LnYxLkxpc3RUaWNrZXRzUmVxdWVzdBoeLm5hem9idS52MS5MaXN0VGlja2V0c1Jlc3BvbnNlEkYKCUdldFRpY2tldBIbLm5hem9idS52MS5HZXRUaWNrZXRSZXF1ZXN0GhwubmF6b2J1LnYxLkdldFRpY2tldFJlc3BvbnNlEk8KDENyZWF0ZVRpY2tldBIeLm5hem9idS52MS5DcmVhdGVUaWNrZXRSZXF1ZXN0Gh8ubmF6b2J1LnYxLkNyZWF0ZVRpY2tldFJlc3BvbnNlEmoKFUNyZWF0ZVRpY2tldFdpdGhFdmVudBInLm5hem9idS52MS5DcmVhdGVUaWNrZXRXaXRoRXZlbnRSZXF1ZXN0GigubmF6b2J1LnYxLkNyZWF0ZVRpY2tldFdpdGhFdmVudFJlc3BvbnNlEk8KDFVwZGF0ZVRpY2tldBIeLm5hem9idS52MS5VcGRhdGVUaWNrZXRSZXF1ZXN0Gh8ubmF6b2J1LnYxLlVwZGF0ZVRpY2tldFJlc3BvbnNlEmoKFVVwZGF0ZVRpY2tldFdpdGhFdmVudBInLm5hem9idS52MS5VcGRhdGVUaWNrZXRXaXRoRXZlbnRSZXF1ZXN0GigubmF6b2J1LnYxLlVwZGF0ZVRpY2tldFdpdGhFdmVudFJlc3BvbnNlEmoKFUFkZFRpY2tldFBhcnRpY2lwYW50cxInLm5hem9idS52MS5BZGRUaWNrZXRQYXJ0aWNpcGFudHNSZXF1ZXN0GigubmF6b2J1LnYxLkFkZFRpY2tldFBhcnRpY2lwYW50c1Jlc3BvbnNlEnAKF1JlbW92ZVRpY2tldFBhcnRpY2lwYW50EikubmF6b2J1LnYxLlJlbW92ZVRpY2tldFBhcnRpY2lwYW50UmVxdWVzdBoqLm5hem9idS52MS5SZW1vdmVUaWNrZXRQYXJ0aWNpcGFudFJlc3BvbnNlEo4BCiFVcGRhdGVUaWNrZXRQYXJ0aWNpcGFudFNldHRsZW1lbnQSMy5uYXpvYnUudjEuVXBkYXRlVGlja2V0UGFydGljaXBhbnRTZXR0bGVtZW50UmVxdWVzdBo0Lm5hem9idS52MS5VcGRhdGVUaWNrZXRQYXJ0aWNpcGFudFNldHRsZW1lbnRSZXNwb25zZRKIAQofR3JhbnRUaWNrZXRTcG9pbGVyQ2hhbm5lbEFjY2VzcxIxLm5hem9idS52MS5HcmFudFRpY2tldFNwb2lsZXJDaGFubmVsQWNjZXNzUmVxdWVzdBoyLm5hem9idS52MS5HcmFudFRpY2tldFNwb2lsZXJDaGFubmVsQWNjZXNzUmVzcG9uc2USTwoMRGVsZXRlVGlja2V0Eh4ubmF6b2J1LnYxLkRlbGV0ZVRpY2tldFJlcXVlc3QaHy5uYXpvYnUudjEuRGVsZXRlVGlja2V0UmVzcG9uc2VCRFpCZ2l0aHViLmNvbS9hcnVtYTI1Ni9uYXpvYnUvYmFja2VuZC9pbnRlcm5hbC9nZW4vbmF6b2J1L3YxO25hem9idXYxYgZwcm90bzM");
+  fileDesc("ChZuYXpvYnUvdjEvdGlja2V0LnByb3RvEgluYXpvYnUudjEiFAoSTGlzdFRpY2tldHNSZXF1ZXN0IjkKE0xpc3RUaWNrZXRzUmVzcG9uc2USIgoHdGlja2V0cxgBIAMoCzIRLm5hem9idS52MS5UaWNrZXQi6wMKBlRpY2tldBIKCgJpZBgBIAEoCRIQCghldmVudF9pZBgCIAEoCRITCgtldmVudF90aXRsZRgDIAEoCRIYChBwcmljZV9wZXJfcGVyc29uGAUgASgFEhIKCm1lZXRpbmdfYXQYBiABKAkSFQoNbWVldGluZ19wbGFjZRgHIAEoCRIWCg5wdXJjaGFzZXJfbmFtZRgIIAEoCRIZChFwYXJ0aWNpcGFudF9uYW1lcxgJIAMoCRIRCglldmVudF91cmwYCiABKAkSEAoIc3RhcnRfYXQYCyABKAkSGAoQbWF4X3BhcnRpY2lwYW50cxgMIAEoBRIXCg9ldmVudF9pbWFnZV91cmwYDSABKAkSJwofZXZlbnRfZXhwZWN0ZWRfZHVyYXRpb25fbWludXRlcxgOIAEoBRIZChFldmVudF9jYXRjaHBocmFzZRgPIAEoCRIsCh9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlGBAgASgFSACIAQESJwofdW5yZWdpc3RlcmVkX3BhcnRpY2lwYW50c19jb3VudBgRIAEoBRIMCgRtZW1vGBIgASgJQiIKIF9ldmVudF9kb29yc19vcGVuX21pbnV0ZXNfYmVmb3JlSgQIBBAFUgthdHRlbmRlZF9vbiIlChBHZXRUaWNrZXRSZXF1ZXN0EhEKCXRpY2tldF9pZBgBIAEoCSKhAQoRR2V0VGlja2V0UmVzcG9uc2USIQoGdGlja2V0GAEgASgLMhEubmF6b2J1LnYxLlRpY2tldBIyCgxwYXJ0aWNpcGFudHMYAiADKAsyHC5uYXpvYnUudjEuVGlja2V0UGFydGljaXBhbnQSEAoIY2FuX2VkaXQYAyABKAgSIwobZGlzY29yZF9zcG9pbGVyX2NoYW5uZWxfdXJsGAQgASgJIlkKEVRpY2tldFBhcnRpY2lwYW50Eg8KB3VzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdzZXR0bGVkGAMgASgIEhQKDGlzX3B1cmNoYXNlchgEIAEoCCKAAgoTQ3JlYXRlVGlja2V0UmVxdWVzdBIQCghldmVudF9pZBgBIAEoCRIYChBwcmljZV9wZXJfcGVyc29uGAMgASgFEhIKCm1lZXRpbmdfYXQYBCABKAkSFQoNbWVldGluZ19wbGFjZRgFIAEoCRIcChRwYXJ0aWNpcGFudF91c2VyX2lkcxgGIAMoCRIQCghzdGFydF9hdBgHIAEoCRIYChBtYXhfcGFydGljaXBhbnRzGAggASgFEicKH3VucmVnaXN0ZXJlZF9wYXJ0aWNpcGFudHNfY291bnQYCSABKAUSDAoEbWVtbxgKIAEoCUoECAIQA1ILYXR0ZW5kZWRfb24iOQoUQ3JlYXRlVGlja2V0UmVzcG9uc2USIQoGdGlja2V0GAEgASgLMhEubmF6b2J1LnYxLlRpY2tldCL8AwocQ3JlYXRlVGlja2V0V2l0aEV2ZW50UmVxdWVzdBITCgtldmVudF90aXRsZRgBIAEoCRIRCglldmVudF91cmwYAiABKAkSGQoRZXZlbnRfY2F0Y2hwaHJhc2UYAyABKAkSLAofZXZlbnRfZG9vcnNfb3Blbl9taW51dGVzX2JlZm9yZRgEIAEoBUgAiAEBEjAKI2V2ZW50X2VudHJ5X2RlYWRsaW5lX21pbnV0ZXNfYmVmb3JlGAUgASgFSAGIAQESJwofZXZlbnRfZXhwZWN0ZWRfZHVyYXRpb25fbWludXRlcxgGIAEoBRIYChBwcmljZV9wZXJfcGVyc29uGAcgASgFEhAKCHN0YXJ0X2F0GAggASgJEhIKCm1lZXRpbmdfYXQYCSABKAkSFQoNbWVldGluZ19wbGFjZRgKIAEoCRIcChRwYXJ0aWNpcGFudF91c2VyX2lkcxgLIAMoCRIYChBtYXhfcGFydGljaXBhbnRzGAwgASgFEicKH3VucmVnaXN0ZXJlZF9wYXJ0aWNpcGFudHNfY291bnQYDSABKAUSDAoEbWVtbxgOIAEoCUIiCiBfZXZlbnRfZG9vcnNfb3Blbl9taW51dGVzX2JlZm9yZUImCiRfZXZlbnRfZW50cnlfZGVhZGxpbmVfbWludXRlc19iZWZvcmUiQgodQ3JlYXRlVGlja2V0V2l0aEV2ZW50UmVzcG9uc2USIQoGdGlja2V0GAEgASgLMhEubmF6b2J1LnYxLlRpY2tldCKPBAocVXBkYXRlVGlja2V0V2l0aEV2ZW50UmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkSEwoLZXZlbnRfdGl0bGUYAiABKAkSEQoJZXZlbnRfdXJsGAMgASgJEhkKEWV2ZW50X2NhdGNocGhyYXNlGAQgASgJEiwKH2V2ZW50X2Rvb3JzX29wZW5fbWludXRlc19iZWZvcmUYBSABKAVIAIgBARIwCiNldmVudF9lbnRyeV9kZWFkbGluZV9taW51dGVzX2JlZm9yZRgGIAEoBUgBiAEBEicKH2V2ZW50X2V4cGVjdGVkX2R1cmF0aW9uX21pbnV0ZXMYByABKAUSGAoQcHJpY2VfcGVyX3BlcnNvbhgIIAEoBRISCgptZWV0aW5nX2F0GAkgASgJEhUKDW1lZXRpbmdfcGxhY2UYCiABKAkSEAoIc3RhcnRfYXQYCyABKAkSHAoUcHVyY2hhc2VkX2J5X3VzZXJfaWQYDCABKAkSGAoQbWF4X3BhcnRpY2lwYW50cxgNIAEoBRInCh91bnJlZ2lzdGVyZWRfcGFydGljaXBhbnRzX2NvdW50GA4gASgFEgwKBG1lbW8YDyABKAlCIgogX2V2ZW50X2Rvb3JzX29wZW5fbWludXRlc19iZWZvcmVCJgokX2V2ZW50X2VudHJ5X2RlYWRsaW5lX21pbnV0ZXNfYmVmb3JlIkIKHVVwZGF0ZVRpY2tldFdpdGhFdmVudFJlc3BvbnNlEiEKBnRpY2tldBgBIAEoCzIRLm5hem9idS52MS5UaWNrZXQiQwocQWRkVGlja2V0UGFydGljaXBhbnRzUmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkSEAoIdXNlcl9pZHMYAiADKAkiHwodQWRkVGlja2V0UGFydGljaXBhbnRzUmVzcG9uc2UiRAoeUmVtb3ZlVGlja2V0UGFydGljaXBhbnRSZXF1ZXN0EhEKCXRpY2tldF9pZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJIiEKH1JlbW92ZVRpY2tldFBhcnRpY2lwYW50UmVzcG9uc2UiXwooVXBkYXRlVGlja2V0UGFydGljaXBhbnRTZXR0bGVtZW50UmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIPCgdzZXR0bGVkGAMgASgIIisKKVVwZGF0ZVRpY2tldFBhcnRpY2lwYW50U2V0dGxlbWVudFJlc3BvbnNlIjsKJkdyYW50VGlja2V0U3BvaWxlckNoYW5uZWxBY2Nlc3NSZXF1ZXN0EhEKCXRpY2tldF9pZBgBIAEoCSJfCidHcmFudFRpY2tldFNwb2lsZXJDaGFubmVsQWNjZXNzUmVzcG9uc2USGwoTZGlzY29yZF9jaGFubmVsX3VybBgBIAEoCRIXCg9jaGFubmVsX2NyZWF0ZWQYAiABKAgiKAoTRGVsZXRlVGlja2V0UmVxdWVzdBIRCgl0aWNrZXRfaWQYASABKAkiFgoURGVsZXRlVGlja2V0UmVzcG9uc2UymQgKDVRpY2tldFNlcnZpY2USTAoLTGlzdFRpY2tldHMSHS5uYXpvYnUudjEuTGlzdFRpY2tldHNSZXF1ZXN0Gh4ubmF6b2J1LnYxLkxpc3RUaWNrZXRzUmVzcG9uc2USRgoJR2V0VGlja2V0EhsubmF6b2J1LnYxLkdldFRpY2tldFJlcXVlc3QaHC5uYXpvYnUudjEuR2V0VGlja2V0UmVzcG9uc2USTwoMQ3JlYXRlVGlja2V0Eh4ubmF6b2J1LnYxLkNyZWF0ZVRpY2tldFJlcXVlc3QaHy5uYXpvYnUudjEuQ3JlYXRlVGlja2V0UmVzcG9uc2USagoVQ3JlYXRlVGlja2V0V2l0aEV2ZW50EicubmF6b2J1LnYxLkNyZWF0ZVRpY2tldFdpdGhFdmVudFJlcXVlc3QaKC5uYXpvYnUudjEuQ3JlYXRlVGlja2V0V2l0aEV2ZW50UmVzcG9uc2USagoVVXBkYXRlVGlja2V0V2l0aEV2ZW50EicubmF6b2J1LnYxLlVwZGF0ZVRpY2tldFdpdGhFdmVudFJlcXVlc3QaKC5uYXpvYnUudjEuVXBkYXRlVGlja2V0V2l0aEV2ZW50UmVzcG9uc2USagoVQWRkVGlja2V0UGFydGljaXBhbnRzEicubmF6b2J1LnYxLkFkZFRpY2tldFBhcnRpY2lwYW50c1JlcXVlc3QaKC5uYXpvYnUudjEuQWRkVGlja2V0UGFydGljaXBhbnRzUmVzcG9uc2UScAoXUmVtb3ZlVGlja2V0UGFydGljaXBhbnQSKS5uYXpvYnUudjEuUmVtb3ZlVGlja2V0UGFydGljaXBhbnRSZXF1ZXN0GioubmF6b2J1LnYxLlJlbW92ZVRpY2tldFBhcnRpY2lwYW50UmVzcG9uc2USjgEKIVVwZGF0ZVRpY2tldFBhcnRpY2lwYW50U2V0dGxlbWVudBIzLm5hem9idS52MS5VcGRhdGVUaWNrZXRQYXJ0aWNpcGFudFNldHRsZW1lbnRSZXF1ZXN0GjQubmF6b2J1LnYxLlVwZGF0ZVRpY2tldFBhcnRpY2lwYW50U2V0dGxlbWVudFJlc3BvbnNlEogBCh9HcmFudFRpY2tldFNwb2lsZXJDaGFubmVsQWNjZXNzEjEubmF6b2J1LnYxLkdyYW50VGlja2V0U3BvaWxlckNoYW5uZWxBY2Nlc3NSZXF1ZXN0GjIubmF6b2J1LnYxLkdyYW50VGlja2V0U3BvaWxlckNoYW5uZWxBY2Nlc3NSZXNwb25zZRJPCgxEZWxldGVUaWNrZXQSHi5uYXpvYnUudjEuRGVsZXRlVGlja2V0UmVxdWVzdBofLm5hem9idS52MS5EZWxldGVUaWNrZXRSZXNwb25zZUJEWkJnaXRodWIuY29tL2FydW1hMjU2L25hem9idS9iYWNrZW5kL2ludGVybmFsL2dlbi9uYXpvYnUvdjE7bmF6b2J1djFiBnByb3RvMw");
 
 /**
  * @generated from message nazobu.v1.ListTicketsRequest
@@ -351,97 +351,6 @@ export const CreateTicketResponseSchema: GenMessage<CreateTicketResponse> = /*@_
   messageDesc(file_nazobu_v1_ticket, 7);
 
 /**
- * @generated from message nazobu.v1.UpdateTicketRequest
- */
-export type UpdateTicketRequest = Message<"nazobu.v1.UpdateTicketRequest"> & {
-  /**
-   * @generated from field: string ticket_id = 1;
-   */
-  ticketId: string;
-
-  /**
-   * 一人あたりの精算額（円、0 以上）。
-   *
-   * @generated from field: int32 price_per_person = 3;
-   */
-  pricePerPerson: number;
-
-  /**
-   * 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
-   *
-   * @generated from field: string meeting_at = 4;
-   */
-  meetingAt: string;
-
-  /**
-   * 集合場所（空文字なら未設定）。
-   *
-   * @generated from field: string meeting_place = 5;
-   */
-  meetingPlace: string;
-
-  /**
-   * 開演日時（RFC3339, JST）。
-   *
-   * @generated from field: string start_at = 6;
-   */
-  startAt: string;
-
-  /**
-   * 立替者の user id。ticket の参加者のいずれかを指定する。
-   *
-   * @generated from field: string purchased_by_user_id = 7;
-   */
-  purchasedByUserId: string;
-
-  /**
-   * このチケット 1 枚で参加できる最大人数。1 以上、
-   * 現在の参加者数 + unregistered_participants_count 以上である必要がある。
-   *
-   * @generated from field: int32 max_participants = 8;
-   */
-  maxParticipants: number;
-
-  /**
-   * 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
-   *
-   * @generated from field: int32 unregistered_participants_count = 9;
-   */
-  unregisteredParticipantsCount: number;
-
-  /**
-   * チケットの共有メモ（空文字なら未設定）。2000 文字以内。
-   *
-   * @generated from field: string memo = 10;
-   */
-  memo: string;
-};
-
-/**
- * Describes the message nazobu.v1.UpdateTicketRequest.
- * Use `create(UpdateTicketRequestSchema)` to create a new message.
- */
-export const UpdateTicketRequestSchema: GenMessage<UpdateTicketRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 8);
-
-/**
- * @generated from message nazobu.v1.UpdateTicketResponse
- */
-export type UpdateTicketResponse = Message<"nazobu.v1.UpdateTicketResponse"> & {
-  /**
-   * @generated from field: nazobu.v1.Ticket ticket = 1;
-   */
-  ticket?: Ticket | undefined;
-};
-
-/**
- * Describes the message nazobu.v1.UpdateTicketResponse.
- * Use `create(UpdateTicketResponseSchema)` to create a new message.
- */
-export const UpdateTicketResponseSchema: GenMessage<UpdateTicketResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 9);
-
-/**
  * @generated from message nazobu.v1.CreateTicketWithEventRequest
  */
 export type CreateTicketWithEventRequest = Message<"nazobu.v1.CreateTicketWithEventRequest"> & {
@@ -546,7 +455,7 @@ export type CreateTicketWithEventRequest = Message<"nazobu.v1.CreateTicketWithEv
  * Use `create(CreateTicketWithEventRequestSchema)` to create a new message.
  */
 export const CreateTicketWithEventRequestSchema: GenMessage<CreateTicketWithEventRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 10);
+  messageDesc(file_nazobu_v1_ticket, 8);
 
 /**
  * @generated from message nazobu.v1.CreateTicketWithEventResponse
@@ -563,7 +472,7 @@ export type CreateTicketWithEventResponse = Message<"nazobu.v1.CreateTicketWithE
  * Use `create(CreateTicketWithEventResponseSchema)` to create a new message.
  */
 export const CreateTicketWithEventResponseSchema: GenMessage<CreateTicketWithEventResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 11);
+  messageDesc(file_nazobu_v1_ticket, 9);
 
 /**
  * @generated from message nazobu.v1.UpdateTicketWithEventRequest
@@ -605,21 +514,29 @@ export type UpdateTicketWithEventRequest = Message<"nazobu.v1.UpdateTicketWithEv
   eventExpectedDurationMinutes: number;
 
   /**
+   * 一人あたりの精算額（円、0 以上）。
+   *
    * @generated from field: int32 price_per_person = 8;
    */
   pricePerPerson: number;
 
   /**
+   * 集合日時（RFC3339, JST。空文字なら未設定）。
+   *
    * @generated from field: string meeting_at = 9;
    */
   meetingAt: string;
 
   /**
+   * 集合場所（空文字なら未設定）。
+   *
    * @generated from field: string meeting_place = 10;
    */
   meetingPlace: string;
 
   /**
+   * 開演日時（RFC3339, JST）。
+   *
    * @generated from field: string start_at = 11;
    */
   startAt: string;
@@ -658,7 +575,7 @@ export type UpdateTicketWithEventRequest = Message<"nazobu.v1.UpdateTicketWithEv
  * Use `create(UpdateTicketWithEventRequestSchema)` to create a new message.
  */
 export const UpdateTicketWithEventRequestSchema: GenMessage<UpdateTicketWithEventRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 12);
+  messageDesc(file_nazobu_v1_ticket, 10);
 
 /**
  * @generated from message nazobu.v1.UpdateTicketWithEventResponse
@@ -675,7 +592,7 @@ export type UpdateTicketWithEventResponse = Message<"nazobu.v1.UpdateTicketWithE
  * Use `create(UpdateTicketWithEventResponseSchema)` to create a new message.
  */
 export const UpdateTicketWithEventResponseSchema: GenMessage<UpdateTicketWithEventResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 13);
+  messageDesc(file_nazobu_v1_ticket, 11);
 
 /**
  * @generated from message nazobu.v1.AddTicketParticipantsRequest
@@ -699,7 +616,7 @@ export type AddTicketParticipantsRequest = Message<"nazobu.v1.AddTicketParticipa
  * Use `create(AddTicketParticipantsRequestSchema)` to create a new message.
  */
 export const AddTicketParticipantsRequestSchema: GenMessage<AddTicketParticipantsRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 14);
+  messageDesc(file_nazobu_v1_ticket, 12);
 
 /**
  * @generated from message nazobu.v1.AddTicketParticipantsResponse
@@ -712,7 +629,7 @@ export type AddTicketParticipantsResponse = Message<"nazobu.v1.AddTicketParticip
  * Use `create(AddTicketParticipantsResponseSchema)` to create a new message.
  */
 export const AddTicketParticipantsResponseSchema: GenMessage<AddTicketParticipantsResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 15);
+  messageDesc(file_nazobu_v1_ticket, 13);
 
 /**
  * @generated from message nazobu.v1.RemoveTicketParticipantRequest
@@ -734,7 +651,7 @@ export type RemoveTicketParticipantRequest = Message<"nazobu.v1.RemoveTicketPart
  * Use `create(RemoveTicketParticipantRequestSchema)` to create a new message.
  */
 export const RemoveTicketParticipantRequestSchema: GenMessage<RemoveTicketParticipantRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 16);
+  messageDesc(file_nazobu_v1_ticket, 14);
 
 /**
  * @generated from message nazobu.v1.RemoveTicketParticipantResponse
@@ -747,7 +664,7 @@ export type RemoveTicketParticipantResponse = Message<"nazobu.v1.RemoveTicketPar
  * Use `create(RemoveTicketParticipantResponseSchema)` to create a new message.
  */
 export const RemoveTicketParticipantResponseSchema: GenMessage<RemoveTicketParticipantResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 17);
+  messageDesc(file_nazobu_v1_ticket, 15);
 
 /**
  * @generated from message nazobu.v1.UpdateTicketParticipantSettlementRequest
@@ -776,7 +693,7 @@ export type UpdateTicketParticipantSettlementRequest = Message<"nazobu.v1.Update
  * Use `create(UpdateTicketParticipantSettlementRequestSchema)` to create a new message.
  */
 export const UpdateTicketParticipantSettlementRequestSchema: GenMessage<UpdateTicketParticipantSettlementRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 18);
+  messageDesc(file_nazobu_v1_ticket, 16);
 
 /**
  * @generated from message nazobu.v1.UpdateTicketParticipantSettlementResponse
@@ -789,7 +706,7 @@ export type UpdateTicketParticipantSettlementResponse = Message<"nazobu.v1.Updat
  * Use `create(UpdateTicketParticipantSettlementResponseSchema)` to create a new message.
  */
 export const UpdateTicketParticipantSettlementResponseSchema: GenMessage<UpdateTicketParticipantSettlementResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 19);
+  messageDesc(file_nazobu_v1_ticket, 17);
 
 /**
  * @generated from message nazobu.v1.GrantTicketSpoilerChannelAccessRequest
@@ -806,7 +723,7 @@ export type GrantTicketSpoilerChannelAccessRequest = Message<"nazobu.v1.GrantTic
  * Use `create(GrantTicketSpoilerChannelAccessRequestSchema)` to create a new message.
  */
 export const GrantTicketSpoilerChannelAccessRequestSchema: GenMessage<GrantTicketSpoilerChannelAccessRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 20);
+  messageDesc(file_nazobu_v1_ticket, 18);
 
 /**
  * @generated from message nazobu.v1.GrantTicketSpoilerChannelAccessResponse
@@ -830,7 +747,7 @@ export type GrantTicketSpoilerChannelAccessResponse = Message<"nazobu.v1.GrantTi
  * Use `create(GrantTicketSpoilerChannelAccessResponseSchema)` to create a new message.
  */
 export const GrantTicketSpoilerChannelAccessResponseSchema: GenMessage<GrantTicketSpoilerChannelAccessResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 21);
+  messageDesc(file_nazobu_v1_ticket, 19);
 
 /**
  * @generated from message nazobu.v1.DeleteTicketRequest
@@ -847,7 +764,7 @@ export type DeleteTicketRequest = Message<"nazobu.v1.DeleteTicketRequest"> & {
  * Use `create(DeleteTicketRequestSchema)` to create a new message.
  */
 export const DeleteTicketRequestSchema: GenMessage<DeleteTicketRequest> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 22);
+  messageDesc(file_nazobu_v1_ticket, 20);
 
 /**
  * @generated from message nazobu.v1.DeleteTicketResponse
@@ -860,7 +777,7 @@ export type DeleteTicketResponse = Message<"nazobu.v1.DeleteTicketResponse"> & {
  * Use `create(DeleteTicketResponseSchema)` to create a new message.
  */
 export const DeleteTicketResponseSchema: GenMessage<DeleteTicketResponse> = /*@__PURE__*/
-  messageDesc(file_nazobu_v1_ticket, 23);
+  messageDesc(file_nazobu_v1_ticket, 21);
 
 /**
  * @generated from service nazobu.v1.TicketService
@@ -904,17 +821,6 @@ export const TicketService: GenService<{
     methodKind: "unary";
     input: typeof CreateTicketWithEventRequestSchema;
     output: typeof CreateTicketWithEventResponseSchema;
-  },
-  /**
-   * UpdateTicket は ticket 本体を更新する。
-   * admin もしくは立替者のみ実行可能。新しい立替者は ticket の参加者の中から選ぶ。
-   *
-   * @generated from rpc nazobu.v1.TicketService.UpdateTicket
-   */
-  updateTicket: {
-    methodKind: "unary";
-    input: typeof UpdateTicketRequestSchema;
-    output: typeof UpdateTicketResponseSchema;
   },
   /**
    * UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
