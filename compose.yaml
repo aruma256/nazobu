@@ -1,9 +1,9 @@
 # イメージタグはパッチバージョンまで固定する。浮動タグ（node:26 など）だと NAS 上で最初に pull した
 # イメージが使われ続け、更新が反映されないため。タグを書き換えて deploy すれば `up -d` が新しいタグを取得する。
 # バージョンは CI と揃えること:
-#   node   ↔ .github/workflows/frontend.yml の node-version
+#   node   ↔ .github/workflows/ci.yml の node-version
 #   golang ↔ backend/go.mod の go ディレクティブ（CI の setup-go が参照）
-#   mysql  ↔ .github/workflows/backend.yml の service container
+#   mysql  ↔ .github/workflows/ci.yml の service container
 services:
   mysql:
     image: mirror.gcr.io/mysql:8.4.13
