@@ -43,6 +43,14 @@
 ### フォント読み込みのスコープ
 全ページ共通のフォント・背景色・文字色はルートの `app/layout.tsx` と `globals.css` で 1 度だけ設定する。ページグループごとの `layout.tsx` に同じ設定を複製しない。
 
+## テスト
+
+- Vitest + Testing Library（jsdom）。`npm test` で全件、`npm run test:watch` で監視実行。コンテナでは `docker compose run --rm --no-deps frontend sh -c "npm install && npm test"`
+- テストは対象ファイルの隣に `*.test.ts(x)` で置く。共通の準備は `test/` にまとめる
+- 内部の state や関数ではなく、利用者に見える表示と操作、backend に送る内容を検証する
+- backend は `serveBackend`（`test/backend.ts`）で RPC の境界だけを差し替える。client や view 内の関数はモックしない
+- 見た目（class）と、ブラウザの入力チェック（`required` / `min` など）で到達しない分岐はテストしない。Service Worker や画面をまたぐ流れは e2e テストの担当とする
+
 <!-- BEGIN:nextjs-agent-rules -->
 # This is NOT the Next.js you know
 
