@@ -39,7 +39,7 @@ func newRequestLimitTestServer(t *testing.T) *httptest.Server {
 	return ts
 }
 
-func protoOfSize(size int) []byte {
+func protoWithUnknownFieldOfSize(size int) []byte {
 	return protowire.AppendBytes(protowire.AppendTag(nil, 1000, protowire.BytesType), make([]byte, size))
 }
 
@@ -83,9 +83,9 @@ func postRPC(t *testing.T, ts *httptest.Server, procedure, encoding string, body
 func TestRPCMessageLimit(t *testing.T) {
 	ts := newRequestLimitTestServer(t)
 
-	small := protoOfSize(1 << 10)
-	bomb := gzipBytes(t, protoOfSize(16<<20))
-	if len(bomb) >= maxRPCMessageBytes {
+	small := protoWithUnknownFieldOfSize(1 << 10)
+	bomb := gzipBytes(t, protoWithUnknownFieldOfSize(16<<20))
+	if len(bomb) >= maxDecompressedRPCMessageBytes {
 		t.Fatalf("圧縮後のサイズだけで拒否されてしまい、展開後の上限を確かめられない: %d", len(bomb))
 	}
 
@@ -103,7 +103,7 @@ func TestRPCMessageLimit(t *testing.T) {
 		}{
 			{"小さい非圧縮", "", small, connect.CodeUnimplemented},
 			{"小さい gzip", "gzip", gzipBytes(t, small), connect.CodeUnimplemented},
-			{"上限超えの非圧縮", "", protoOfSize(maxRPCMessageBytes), connect.CodeResourceExhausted},
+			{"上限超えの非圧縮", "", protoWithUnknownFieldOfSize(maxDecompressedRPCMessageBytes), connect.CodeResourceExhausted},
 			{"展開すると上限を超える gzip", "gzip", bomb, connect.CodeResourceExhausted},
 		} {
 			t.Run(procedure+"/"+tt.name, func(t *testing.T) {
@@ -161,8 +161,8 @@ func TestRequestBodyLimit(t *testing.T) {
 		size int
 		want int
 	}{
-		{maxRequestBodyBytes, http.StatusOK},
-		{maxRequestBodyBytes + 1, http.StatusRequestEntityTooLarge},
+		{maxWireRequestBodyBytes, http.StatusOK},
+		{maxWireRequestBodyBytes + 1, http.StatusRequestEntityTooLarge},
 	} {
 		logs.Reset()
 		rec := httptest.NewRecorder()
@@ -188,7 +188,7 @@ func TestRequestBodyLimitOAuthToken(t *testing.T) {
 		want string
 	}{
 		{"通常のフォーム", 1 << 10, "unsupported_grant_type"},
-		{"上限超え", maxRequestBodyBytes, "invalid_request"},
+		{"上限超え", maxWireRequestBodyBytes, "invalid_request"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			res, err := ts.Client().PostForm(ts.URL+"/oauth/token", url.Values{

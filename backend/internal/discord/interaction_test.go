@@ -39,7 +39,7 @@ func TestRegisterGuildCommand(t *testing.T) {
 
 	client := NewClient(server.Client(), "test-token", "guild-1", "")
 	client.apiBaseURL = server.URL
-	command := StringCommand{Name: "joinus", Description: "説明", OptionName: "メッセージ", OptionDescription: "内容", OptionMaxLength: 500}
+	command := SingleStringOptionCommand{Name: "joinus", Description: "説明", OptionName: "メッセージ", OptionDescription: "内容", OptionMaxLength: 500}
 	if err := client.RegisterGuildCommand(context.Background(), "app-1", command); err != nil {
 		t.Fatal(err)
 	}

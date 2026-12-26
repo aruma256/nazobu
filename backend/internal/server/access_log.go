@@ -18,8 +18,8 @@ func withAccessLog(next http.Handler) http.Handler {
 		}
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		ctx, userID := auth.WithUserIDRecorder(r.Context())
-		r = r.WithContext(ctx)
+		var userIDRecorder auth.UserIDRecorder
+		r = r.WithContext(auth.WithUserIDRecorder(r.Context(), &userIDRecorder))
 		next.ServeHTTP(rec, r)
 
 		attrs := []any{
@@ -31,7 +31,7 @@ func withAccessLog(next http.Handler) http.Handler {
 		if r.Pattern != "" && rec.status != http.StatusNotFound {
 			attrs = append(attrs, "path", r.URL.Path)
 		}
-		if id := userID(); id != "" {
+		if id := userIDRecorder.UserIDAfterHandler(); id != "" {
 			attrs = append(attrs, logging.ID("user_id", id))
 		}
 		if ip, ok := clientIP(r.Header); ok {

@@ -20,7 +20,7 @@ var (
 	setupErr  error
 )
 
-func Open(t *testing.T) *sql.DB {
+func OpenTruncated(t *testing.T) *sql.DB {
 	t.Helper()
 
 	cfg := configFromEnv()

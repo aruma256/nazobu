@@ -28,7 +28,7 @@ func lookupSessionUser(ctx context.Context, db *sql.DB, h http.Header) (*auth.Us
 	if rawToken == "" {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("session cookie が無い"))
 	}
-	user, err := auth.LookupSession(ctx, db, rawToken)
+	user, err := auth.LookupOrExpireSession(ctx, db, rawToken)
 	if err != nil {
 		if errors.Is(err, auth.ErrNoSession) {
 			return nil, connect.NewError(connect.CodeUnauthenticated, err)

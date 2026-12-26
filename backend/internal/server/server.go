@@ -28,8 +28,8 @@ import (
 const (
 	externalHTTPTimeout = 15 * time.Second
 
-	maxRPCMessageBytes  = 64 << 10
-	maxRequestBodyBytes = 1 << 20
+	maxDecompressedRPCMessageBytes = 64 << 10
+	maxWireRequestBodyBytes        = 1 << 20
 )
 
 type Server struct {
@@ -90,7 +90,7 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 	mux.HandleFunc("GET /oauth/authorize", oauthSrv.HandleAuthorizeGet)
 	mux.HandleFunc("POST /oauth/authorize", oauthSrv.HandleAuthorizePost)
 	mux.HandleFunc("POST /oauth/token", oauthSrv.HandleToken)
-	mux.Handle("/mcp", oauthSrv.Middleware(newMCPHandler(myPageService, ticketService, eventService, userService)))
+	mux.Handle("/mcp", oauthSrv.RequireBearer(newMCPHandler(myPageService, ticketService, eventService, userService)))
 
 	if cfg.Discord.PublicKey == "" {
 		slog.InfoContext(ctx, "discord interactions disabled", "reason", "not_configured")
@@ -145,7 +145,7 @@ func registerRPCHandlers(
 	events nazobuv1connect.EventServiceHandler,
 	tickets nazobuv1connect.TicketServiceHandler,
 ) {
-	readLimit := connect.WithReadMaxBytes(maxRPCMessageBytes)
+	readLimit := connect.WithReadMaxBytes(maxDecompressedRPCMessageBytes)
 	mux.Handle(nazobuv1connect.NewUserServiceHandler(users, readLimit))
 	mux.Handle(nazobuv1connect.NewMyPageServiceHandler(mypage, readLimit))
 	mux.Handle(nazobuv1connect.NewEventServiceHandler(events, readLimit))
@@ -155,5 +155,5 @@ func registerRPCHandlers(
 // MaxBytesHandler はリクエストを複製して渡すので、内側に置くと mux が書き込む r.Pattern を
 // アクセスログから読めなくなる。必ず withAccessLog の外側に置く。
 func newRootHandler(mux *http.ServeMux) http.Handler {
-	return http.MaxBytesHandler(withAccessLog(mux), maxRequestBodyBytes)
+	return http.MaxBytesHandler(withAccessLog(mux), maxWireRequestBodyBytes)
 }

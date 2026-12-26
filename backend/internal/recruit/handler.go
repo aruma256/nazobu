@@ -39,7 +39,7 @@ const (
 	notOwnerMessage = "削除できるのは募集した人だけです。"
 )
 
-var Command = discord.StringCommand{
+var Command = discord.SingleStringOptionCommand{
 	Name:              commandName,
 	Description:       "一緒に行く人を募集する",
 	OptionName:        messageOptionName,

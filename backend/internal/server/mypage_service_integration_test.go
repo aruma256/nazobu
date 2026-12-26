@@ -53,7 +53,7 @@ func equalIDs(got, want []string) bool {
 }
 
 func TestIntegrationMyPageAndSettlement(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 
 	now := time.Date(2026, 7, 15, 12, 0, 0, 0, jst)

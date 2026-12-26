@@ -15,7 +15,7 @@ import (
 func TestIntegrationDeleteTicketAndEvent(t *testing.T) {
 	for _, asAdmin := range []bool{false, true} {
 		t.Run(map[bool]string{false: "立替者", true: "管理者"}[asAdmin], func(t *testing.T) {
-			db := testdb.Open(t)
+			db := testdb.OpenTruncated(t)
 			ctx := context.Background()
 			admin := createTestUser(t, db, "管理者", auth.RoleAdmin)
 			payer := createTestUser(t, db, "立替者", auth.RoleMember)
@@ -102,7 +102,7 @@ func TestIntegrationDeleteTicketAndEvent(t *testing.T) {
 }
 
 func TestIntegrationMCPDeletion(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	owner, ticket, readToken := setupMCPTestData(t, db)
 	row, err := queries.New(db).GetTicketByID(ctx, ticket)
@@ -140,7 +140,7 @@ func TestIntegrationMCPDeletion(t *testing.T) {
 }
 
 func TestIntegrationDeleteRollback(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	payer := createTestUser(t, db, "立替者", auth.RoleMember)
 	other := createTestUser(t, db, "参加者", auth.RoleMember)

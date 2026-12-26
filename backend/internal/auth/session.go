@@ -132,7 +132,7 @@ func CreateSession(ctx context.Context, db *sql.DB, userID string) (string, erro
 	return rawToken, nil
 }
 
-func LookupSession(ctx context.Context, db *sql.DB, rawToken string) (*User, error) {
+func LookupOrExpireSession(ctx context.Context, db *sql.DB, rawToken string) (*User, error) {
 	tokenHash := hashToken(rawToken)
 	q := queries.New(db)
 	row, err := q.GetSessionUserByTokenHash(ctx, tokenHash)

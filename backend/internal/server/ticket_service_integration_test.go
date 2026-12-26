@@ -112,7 +112,7 @@ func connectCode(t *testing.T, err error) connect.Code {
 }
 
 func TestIntegrationCreateAndGetTicket(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -181,7 +181,7 @@ func TestIntegrationCreateAndGetTicket(t *testing.T) {
 }
 
 func TestIntegrationCreateTicketAuthorization(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -223,7 +223,7 @@ func TestIntegrationCreateTicketAuthorization(t *testing.T) {
 }
 
 func TestIntegrationTicketMemo(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -318,7 +318,7 @@ func TestIntegrationTicketMemo(t *testing.T) {
 }
 
 func TestIntegrationUpdateTicketMaxParticipantsLowerBound(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -355,7 +355,7 @@ func TestIntegrationUpdateTicketMaxParticipantsLowerBound(t *testing.T) {
 }
 
 func TestIntegrationUnregisteredParticipants(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -444,7 +444,7 @@ func TestIntegrationUnregisteredParticipants(t *testing.T) {
 }
 
 func TestIntegrationCreateTicketUnregisteredValidation(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -486,7 +486,7 @@ func TestIntegrationCreateTicketUnregisteredValidation(t *testing.T) {
 }
 
 func TestIntegrationEventURLUnique(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -553,7 +553,7 @@ func TestIntegrationEventURLUnique(t *testing.T) {
 }
 
 func TestIntegrationTicketParticipantManagement(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 
@@ -642,7 +642,7 @@ func TestIntegrationTicketParticipantManagement(t *testing.T) {
 }
 
 func TestIntegrationGrantTicketSpoilerChannelAccess(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	manager := &fakeDiscordSpoilerChannelManager{configured: true, createdID: "discord-channel-1"}
 	svc := newTicketServiceWithDiscord(db, manager)
@@ -769,7 +769,7 @@ func createTestTicket(t *testing.T, db *sql.DB, eventID, purchasedBy string) str
 }
 
 func TestIntegrationTicketResponseConsistency(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	svc := newTicketService(db)
 	events := newEventService(db)

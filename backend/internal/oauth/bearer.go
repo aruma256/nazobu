@@ -13,7 +13,7 @@ import (
 
 var errInvalidAccessToken = errors.New("アクセストークンが無効か期限切れ")
 
-func (s *Server) Middleware(next http.Handler) http.Handler {
+func (s *Server) RequireBearer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, ok := bearerToken(r)
 		if !ok {

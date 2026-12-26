@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	fileMaxSizeMB  = 50
-	fileMaxAgeDays = 90
-	fileMaxBackups = 200
+	fileMaxSizeMB           = 50
+	fileMaxAgeDays          = 90
+	fileDiskGuardMaxBackups = 200
 )
 
 // lumberjack は複数プロセスからの書き込みに対応しないため、サーバプロセスだけで呼ぶこと。
@@ -43,7 +43,7 @@ func newRotatingFile(path string) *lumberjack.Logger {
 		Filename:   path,
 		MaxSize:    fileMaxSizeMB,
 		MaxAge:     fileMaxAgeDays,
-		MaxBackups: fileMaxBackups,
+		MaxBackups: fileDiskGuardMaxBackups,
 		Compress:   true,
 	}
 }

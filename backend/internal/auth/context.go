@@ -16,13 +16,20 @@ func UserFromContext(ctx context.Context) *User {
 
 type userIDRecorderKey struct{}
 
-func WithUserIDRecorder(ctx context.Context) (context.Context, func() string) {
-	var userID string
-	return context.WithValue(ctx, userIDRecorderKey{}, &userID), func() string { return userID }
+type UserIDRecorder struct {
+	userID string
+}
+
+func (r *UserIDRecorder) UserIDAfterHandler() string {
+	return r.userID
+}
+
+func WithUserIDRecorder(ctx context.Context, recorder *UserIDRecorder) context.Context {
+	return context.WithValue(ctx, userIDRecorderKey{}, recorder)
 }
 
 func recordUserID(ctx context.Context, userID string) {
-	if p, ok := ctx.Value(userIDRecorderKey{}).(*string); ok {
-		*p = userID
+	if recorder, ok := ctx.Value(userIDRecorderKey{}).(*UserIDRecorder); ok {
+		recorder.userID = userID
 	}
 }

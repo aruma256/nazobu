@@ -167,7 +167,7 @@ func VerifyInteraction(publicKey ed25519.PublicKey, header http.Header, body []b
 	return ed25519.Verify(publicKey, append([]byte(timestamp), body...), signature)
 }
 
-type StringCommand struct {
+type SingleStringOptionCommand struct {
 	Name              string
 	Description       string
 	OptionName        string
@@ -191,7 +191,7 @@ type commandOptionRequest struct {
 }
 
 // 同名のコマンドは上書きされ、他のコマンドには影響しない。
-func (c *Client) RegisterGuildCommand(ctx context.Context, applicationID string, command StringCommand) error {
+func (c *Client) RegisterGuildCommand(ctx context.Context, applicationID string, command SingleStringOptionCommand) error {
 	applicationID = strings.TrimSpace(applicationID)
 	if c == nil || c.botToken == "" || c.guildID == "" || applicationID == "" {
 		return fmt.Errorf("Discord コマンド登録の設定が未完了")

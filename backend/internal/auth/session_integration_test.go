@@ -25,7 +25,7 @@ func createSessionTestUser(t *testing.T, db *sql.DB) string {
 }
 
 func TestIntegrationSessionLifecycle(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 
 	userID := createSessionTestUser(t, db)
@@ -35,9 +35,9 @@ func TestIntegrationSessionLifecycle(t *testing.T) {
 		t.Fatalf("CreateSession に失敗: %v", err)
 	}
 
-	user, err := LookupSession(ctx, db, rawToken)
+	user, err := LookupOrExpireSession(ctx, db, rawToken)
 	if err != nil {
-		t.Fatalf("LookupSession に失敗: %v", err)
+		t.Fatalf("LookupOrExpireSession に失敗: %v", err)
 	}
 	if user.ID != userID {
 		t.Errorf("user.ID = %q, want %q", user.ID, userID)
@@ -53,13 +53,13 @@ func TestIntegrationSessionLifecycle(t *testing.T) {
 	if err := DeleteSession(ctx, db, rawToken); err != nil {
 		t.Fatalf("DeleteSession に失敗: %v", err)
 	}
-	if _, err := LookupSession(ctx, db, rawToken); !errors.Is(err, ErrNoSession) {
+	if _, err := LookupOrExpireSession(ctx, db, rawToken); !errors.Is(err, ErrNoSession) {
 		t.Errorf("削除済み session の err = %v, want ErrNoSession", err)
 	}
 }
 
-func TestIntegrationLookupSessionExpired(t *testing.T) {
-	db := testdb.Open(t)
+func TestIntegrationLookupOrExpireSessionExpired(t *testing.T) {
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 
 	userID := createSessionTestUser(t, db)
@@ -77,7 +77,7 @@ func TestIntegrationLookupSessionExpired(t *testing.T) {
 		t.Fatalf("session 作成に失敗: %v", err)
 	}
 
-	if _, err := LookupSession(ctx, db, rawToken); !errors.Is(err, ErrNoSession) {
+	if _, err := LookupOrExpireSession(ctx, db, rawToken); !errors.Is(err, ErrNoSession) {
 		t.Fatalf("期限切れ session の err = %v, want ErrNoSession", err)
 	}
 

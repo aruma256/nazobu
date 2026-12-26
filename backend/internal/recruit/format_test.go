@@ -43,3 +43,18 @@ func TestFormatCardStaysWithinMessageLimit(t *testing.T) {
 		t.Errorf("省略した人数が %q になっていない: %q", want, got[len(got)-40:])
 	}
 }
+
+func TestFormatCardFillsUpToMessageLimit(t *testing.T) {
+	participants := make([]string, 500)
+	for i := range participants {
+		participants[i] = fmt.Sprintf("1%019d", i)
+	}
+	longest := 0
+	for messageRunes := 1; messageRunes <= messageOptionMaxRunes; messageRunes++ {
+		got := formatCard(strings.Repeat("謎", messageRunes), participants[0], participants)
+		longest = max(longest, utf8.RuneCountInString(got))
+	}
+	if longest != messageMaxRunes {
+		t.Errorf("最長の本文 = %d 文字, want %d", longest, messageMaxRunes)
+	}
+}

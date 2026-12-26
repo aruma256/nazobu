@@ -17,7 +17,6 @@ func formatCard(message, createdBy string, participants []string) string {
 	}
 	b.WriteString("\n")
 
-	const omittedMargin = 20
 	length := utf8.RuneCountInString(b.String())
 	for i, subject := range participants {
 		part := mention(subject)
@@ -25,13 +24,20 @@ func formatCard(message, createdBy string, participants []string) string {
 			part = " " + part
 		}
 		length += utf8.RuneCountInString(part)
-		if length > messageMaxRunes-omittedMargin {
-			fmt.Fprintf(&b, " ほか%d人", len(participants)-i)
+		if length+utf8.RuneCountInString(omittedSuffix(len(participants)-i-1)) > messageMaxRunes {
+			b.WriteString(omittedSuffix(len(participants) - i))
 			break
 		}
 		b.WriteString(part)
 	}
 	return b.String()
+}
+
+func omittedSuffix(count int) string {
+	if count == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" ほか%d人", count)
 }
 
 func mention(subject string) string {

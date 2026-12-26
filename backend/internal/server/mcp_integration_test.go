@@ -104,7 +104,7 @@ func newMCPTestServer(t *testing.T, db *sql.DB) *httptest.Server {
 	t.Helper()
 	oauthSrv := oauth.NewServer(db, http.DefaultClient, "https://nazobu.example.com", false)
 	handler := newMCPHandler(newMyPageService(db), newTicketService(db), newEventService(db), newUserService(db))
-	ts := httptest.NewServer(oauthSrv.Middleware(handler))
+	ts := httptest.NewServer(oauthSrv.RequireBearer(handler))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -139,7 +139,7 @@ func unmarshalStructuredContent(t *testing.T, res *mcp.CallToolResult, out any) 
 }
 
 func TestIntegrationMCPListMyUpcomingTickets(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	_, _, accessToken := setupMCPTestData(t, db)
 	ts := newMCPTestServer(t, db)
 	ctx := context.Background()
@@ -202,7 +202,7 @@ func TestIntegrationMCPListMyUpcomingTickets(t *testing.T) {
 }
 
 func TestIntegrationMCPListTickets(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	_, ticketID, accessToken := setupMCPTestData(t, db)
 	ts := newMCPTestServer(t, db)
 
@@ -250,7 +250,7 @@ func TestIntegrationMCPListTickets(t *testing.T) {
 }
 
 func TestIntegrationMCPGetTicket(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	userID, ticketID, accessToken := setupMCPTestData(t, db)
 	ts := newMCPTestServer(t, db)
 	ctx := context.Background()
@@ -322,7 +322,7 @@ func TestIntegrationMCPGetTicket(t *testing.T) {
 }
 
 func TestIntegrationMCPListUsers(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	userID, _, accessToken := setupMCPTestData(t, db)
 	ts := newMCPTestServer(t, db)
 
@@ -354,7 +354,7 @@ func TestIntegrationMCPListUsers(t *testing.T) {
 }
 
 func TestIntegrationMCPRegisterUser(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	adminID := createTestUser(t, db, "mcp-admin", auth.RoleAdmin)
 	memberID := createTestUser(t, db, "mcp-member", auth.RoleMember)
@@ -467,7 +467,7 @@ func assertNotRegistered(t *testing.T, db *sql.DB, discordUserID string) {
 }
 
 func TestIntegrationMCPCreateTicketWithEvent(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	adminID := createTestUser(t, db, "mcp-admin", auth.RoleAdmin)
 	memberID := createTestUser(t, db, "mcp-member", auth.RoleMember)
 	ts := newMCPTestServer(t, db)
@@ -592,7 +592,7 @@ func TestIntegrationMCPCreateTicketWithEvent(t *testing.T) {
 }
 
 func TestIntegrationMCPCreateTicket(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	_, existingTicketID, _ := setupMCPTestData(t, db)
 	memberID := createTestUser(t, db, "mcp-member", auth.RoleMember)
 	ts := newMCPTestServer(t, db)
@@ -714,7 +714,7 @@ func TestIntegrationMCPCreateTicket(t *testing.T) {
 }
 
 func TestIntegrationMCPUpdateTicketWithEvent(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	userID, ticketID, readOnlyToken := setupMCPTestData(t, db)
 	ts := newMCPTestServer(t, db)
 	ctx := context.Background()
@@ -883,7 +883,7 @@ func TestIntegrationMCPUpdateTicketWithEvent(t *testing.T) {
 }
 
 func TestIntegrationMCPUnauthorized(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ts := newMCPTestServer(t, db)
 
 	resp, err := http.Post(ts.URL, "application/json", nil)

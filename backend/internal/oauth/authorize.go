@@ -71,7 +71,7 @@ func (s *Server) sessionUser(r *http.Request) *auth.User {
 	if err != nil || c.Value == "" {
 		return nil
 	}
-	user, err := auth.LookupSession(r.Context(), s.db, c.Value)
+	user, err := auth.LookupOrExpireSession(r.Context(), s.db, c.Value)
 	if err != nil {
 		return nil
 	}

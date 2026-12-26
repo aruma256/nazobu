@@ -51,7 +51,7 @@ func (f *fakeExistingChannelManager) ValidateSpoilerChannel(context.Context, str
 }
 
 func TestIntegrationLinkEventSpoilerChannel(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	q := queries.New(db)
 	ctx := context.Background()
 	adminID := createTestUser(t, db, "admin", auth.RoleAdmin)
@@ -127,14 +127,14 @@ func TestIntegrationLinkEventSpoilerChannel(t *testing.T) {
 }
 
 func TestIntegrationMCPLinkEventSpoilerChannel(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	adminID := createTestUser(t, db, "admin", auth.RoleAdmin)
 	memberID := createTestUser(t, db, "member", auth.RoleMember)
 	eventID := createTestEvent(t, db, "MCP 公演")
 	manager := &fakeExistingChannelManager{fakeDiscordSpoilerChannelManager: fakeDiscordSpoilerChannelManager{configured: true}}
 	events := &eventService{db: db, q: queries.New(db), spoilerChannelManager: manager}
 	oauthSrv := oauth.NewServer(db, http.DefaultClient, "https://nazobu.example.com", false)
-	ts := httptest.NewServer(oauthSrv.Middleware(newMCPHandler(newMyPageService(db), newTicketService(db), events, newUserService(db))))
+	ts := httptest.NewServer(oauthSrv.RequireBearer(newMCPHandler(newMyPageService(db), newTicketService(db), events, newUserService(db))))
 	defer ts.Close()
 	for _, tt := range []struct {
 		actor, scope string
@@ -159,7 +159,7 @@ func TestIntegrationMCPLinkEventSpoilerChannel(t *testing.T) {
 }
 
 func TestIntegrationJoinEventSpoilerChannel(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	q := queries.New(db)
 	member := createTestUser(t, db, "参加記録のない一般ユーザー", auth.RoleMember)

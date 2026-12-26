@@ -133,7 +133,7 @@ func TestAccessLogUserIDFromInjectedUser(t *testing.T) {
 }
 
 func TestIntegrationAccessLogUserID(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	userID := createTestUser(t, db, "private-display-name", auth.RoleMember)
 	mux := http.NewServeMux()
 	mux.Handle(nazobuv1connect.NewUserServiceHandler(newUserService(db)))

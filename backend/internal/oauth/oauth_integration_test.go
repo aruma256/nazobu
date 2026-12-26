@@ -20,11 +20,11 @@ import (
 )
 
 const (
-	testClientID    = "https://claude.ai/test-client-metadata"
-	testBaseURL     = "https://nazobu.example.com"
-	testRedirectURI = "http://127.0.0.1:3118/callback"
-	testClientName  = "Test Claude"
-	integVerifier   = "integration-verifier-integration-verifier-1234567890"
+	testClientID                 = "https://claude.ai/test-client-metadata"
+	testBaseURL                  = "https://nazobu.example.com"
+	testEphemeralPortRedirectURI = "http://127.0.0.1:3118/callback"
+	testClientName               = "Test Claude"
+	integVerifier                = "integration-verifier-integration-verifier-1234567890"
 )
 
 type flowEnv struct {
@@ -37,7 +37,7 @@ type flowEnv struct {
 
 func newFlowEnv(t *testing.T) *flowEnv {
 	t.Helper()
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 
 	userID := id.New()
@@ -81,7 +81,7 @@ func (e *flowEnv) authorizeQuery(state string) url.Values {
 	return url.Values{
 		"response_type":         {"code"},
 		"client_id":             {testClientID},
-		"redirect_uri":          {testRedirectURI},
+		"redirect_uri":          {testEphemeralPortRedirectURI},
 		"state":                 {state},
 		"code_challenge":        {testChallenge(integVerifier)},
 		"code_challenge_method": {"S256"},
@@ -118,7 +118,7 @@ func (e *flowEnv) obtainCode(t *testing.T, state string) string {
 
 	form := url.Values{
 		"client_id":      {testClientID},
-		"redirect_uri":   {testRedirectURI},
+		"redirect_uri":   {testEphemeralPortRedirectURI},
 		"scope":          {ScopeRead},
 		"state":          {state},
 		"code_challenge": {testChallenge(integVerifier)},
@@ -174,7 +174,7 @@ func (e *flowEnv) exchangeCode(t *testing.T, code string) map[string]any {
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"client_id":     {testClientID},
-		"redirect_uri":  {testRedirectURI},
+		"redirect_uri":  {testEphemeralPortRedirectURI},
 		"code_verifier": {integVerifier},
 	})
 	if resp.StatusCode != http.StatusOK {
@@ -186,7 +186,7 @@ func (e *flowEnv) exchangeCode(t *testing.T, code string) map[string]any {
 func (e *flowEnv) bearerUserID(t *testing.T, accessToken string) (int, string) {
 	t.Helper()
 	var gotUserID string
-	h := e.srv.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := e.srv.RequireBearer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if u := auth.UserFromContext(r.Context()); u != nil {
 			gotUserID = u.ID
 		}
@@ -235,7 +235,7 @@ func TestIntegrationOAuthAuthorizationCodeFlow(t *testing.T) {
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"client_id":     {testClientID},
-		"redirect_uri":  {testRedirectURI},
+		"redirect_uri":  {testEphemeralPortRedirectURI},
 		"code_verifier": {integVerifier},
 	})
 	if resp2.StatusCode != http.StatusBadRequest || m["error"] != "invalid_grant" {
@@ -248,7 +248,7 @@ func TestIntegrationOAuthAuthorizationCodeFlow(t *testing.T) {
 	}
 
 	{
-		h := e.srv.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		h := e.srv.RequireBearer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
 		req.Header.Set("Authorization", "Bearer invalid-token")
@@ -300,7 +300,7 @@ func TestIntegrationOAuthDenyAndPKCEFailure(t *testing.T) {
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"client_id":     {testClientID},
-		"redirect_uri":  {testRedirectURI},
+		"redirect_uri":  {testEphemeralPortRedirectURI},
 		"code_verifier": {"wrong-verifier-wrong-verifier-wrong-verifier-000000"},
 	})
 	if resp.StatusCode != http.StatusBadRequest || m["error"] != "invalid_grant" {
@@ -310,7 +310,7 @@ func TestIntegrationOAuthDenyAndPKCEFailure(t *testing.T) {
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"client_id":     {testClientID},
-		"redirect_uri":  {testRedirectURI},
+		"redirect_uri":  {testEphemeralPortRedirectURI},
 		"code_verifier": {integVerifier},
 	})
 	if resp2.StatusCode != http.StatusBadRequest || m2["error"] != "invalid_grant" {
@@ -332,7 +332,7 @@ func TestIntegrationOAuthDenyAndPKCEFailure(t *testing.T) {
 	}
 	form := url.Values{
 		"client_id":      {testClientID},
-		"redirect_uri":   {testRedirectURI},
+		"redirect_uri":   {testEphemeralPortRedirectURI},
 		"scope":          {ScopeRead},
 		"state":          {"state-deny"},
 		"code_challenge": {testChallenge(integVerifier)},
@@ -358,7 +358,7 @@ func TestIntegrationOAuthDenyAndPKCEFailure(t *testing.T) {
 }
 
 func TestIntegrationOAuthExpiredTokens(t *testing.T) {
-	db := testdb.Open(t)
+	db := testdb.OpenTruncated(t)
 	ctx := context.Background()
 	q := queries.New(db)
 
