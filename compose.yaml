@@ -1,15 +1,12 @@
-# イメージタグはパッチバージョンまで固定する。浮動タグ（node:26 など）だと NAS 上で最初に pull した
-# イメージが使われ続け、更新が反映されないため。タグを書き換えて deploy すれば `up -d` が新しいタグを取得する。
-# バージョンは CI と揃えること:
-#   node   ↔ .github/workflows/ci.yml の node-version
-#   golang ↔ backend/go.mod の go ディレクティブ（CI の setup-go が参照）
-#   mysql  ↔ .github/workflows/ci.yml の service container
+x-images:
+  # 浮動タグ（node:26 など）だと NAS 上で最初に pull したイメージが使われ続けるため、パッチバージョンまで固定する
+  mysql: &mysql-image mirror.gcr.io/mysql:8.4.13 # .github/workflows/ci.yml の service container と揃える
+  golang: &golang-image mirror.gcr.io/golang:1.27.5 # backend/go.mod の go ディレクティブと揃える
+  node: &node-image mirror.gcr.io/node:26.15.1-bookworm-slim # .github/workflows/ci.yml の node-version と揃える
+
 services:
   mysql:
-    image: mirror.gcr.io/mysql:8.4.13
-    command: >-
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_0900_ai_ci
+    image: *mysql-image
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
@@ -26,17 +23,10 @@ services:
       retries: 30
       start_period: 30s
 
-  # 統合テスト専用の MySQL。volume を持たない tmpfs 起動で、コンテナを落とせばデータごと消える。
-  # 通常の `docker compose up` では起動しない（--profile test 指定時のみ）。
-  # クレデンシャルはテスト専用の固定値で、開発 DB (mysql) とはコンテナも認証情報も別。
-  # テストはパッケージごとに DB を CREATE/DROP するため root で接続する（testdb パッケージ参照）。
   mysql-test:
-    image: mirror.gcr.io/mysql:8.4.13
+    image: *mysql-image
     profiles:
       - test
-    command: >-
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_0900_ai_ci
     environment:
       MYSQL_ROOT_PASSWORD: test
     tmpfs:
@@ -51,7 +41,7 @@ services:
       start_period: 30s
 
   backend:
-    image: mirror.gcr.io/golang:1.27.5
+    image: *golang-image
     working_dir: /app
     command: >-
       sh -c "go install github.com/sqldef/sqldef/v3/cmd/mysqldef@v3.12.0
@@ -69,20 +59,18 @@ services:
       DB_NAME: ${DB_NAME}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
-      DISCORD_REDIRECT_URL: ${DISCORD_REDIRECT_URL:-http://localhost:3000/auth/discord/callback}
+      DISCORD_REDIRECT_URL: "http://localhost:3000/auth/discord/callback"
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_SPOILER_CATEGORY_ID: ${DISCORD_SPOILER_CATEGORY_ID:-}
       DISCORD_REMINDER_CHANNEL_ID: ${DISCORD_REMINDER_CHANNEL_ID:-}
       DISCORD_RECRUIT_CHANNEL_ID: ${DISCORD_RECRUIT_CHANNEL_ID:-}
-      # 統合テスト用 (mysql-test)。TEST_DB_HOST が空だと統合テストは skip される。
-      # TEST_DB_NAME は基底名で、実際にはパッケージごとの suffix が付く
       TEST_DB_HOST: mysql-test
       TEST_DB_PORT: "3306"
       TEST_DB_USER: root
       TEST_DB_PASSWORD: test
-      TEST_DB_NAME: nazobu_test
+      TEST_DB_NAME_PREFIX: nazobu_test
     ports:
       - "8080:8080"
     depends_on:
@@ -97,7 +85,7 @@ services:
       - db
 
   frontend:
-    image: mirror.gcr.io/node:26.15.1-bookworm-slim
+    image: *node-image
     working_dir: /app
     command: sh -c "npm install && npm run dev -- --hostname 0.0.0.0"
     environment:
@@ -114,14 +102,13 @@ services:
       - edge
       - app
 
-  # proto からのコード生成。通常の `docker compose up` では起動しない（docker compose run で個別に実行する）。
-  # 生成物が root 所有にならないよう --user 付きで実行する想定で、キャッシュは /tmp 配下へ逃がす。
   codegen-go:
-    image: mirror.gcr.io/golang:1.27.5
+    image: *golang-image
     profiles:
       - codegen
     working_dir: /workspace
     command: go run github.com/bufbuild/buf/cmd/buf@v1.76.0 generate --template buf.gen.go.yaml
+    # --user 付きで実行しても書き込めるよう /tmp に置く
     environment:
       HOME: /tmp
       GOPATH: /tmp/.gopath
@@ -130,7 +117,7 @@ services:
       - .:/workspace
 
   codegen-es:
-    image: mirror.gcr.io/node:26.15.1-bookworm-slim
+    image: *node-image
     profiles:
       - codegen
     working_dir: /workspace
@@ -141,15 +128,14 @@ services:
       HOME: /tmp
     volumes:
       - .:/workspace
-    # ホスト側の node_modules を書き換えないよう、コンテナ内だけの tmpfs に入れる
+    # ホスト側の node_modules を書き換えない
     tmpfs:
       - /workspace/frontend/node_modules:exec,mode=1777
 
-# tier ごとに隣接のみ接続する3分割。各 service は隣の tier だけに到達できる。
 networks:
-  edge:  # cloudflared ↔ frontend
-  app:   # frontend ↔ backend（backend の Discord・OG 向け egress もこの net 経由）
-  db:    # backend ↔ mysql。mysql は egress 不要なので internal:true で完全遮断
+  edge:
+  app:
+  db:
     internal: true
 
 volumes:

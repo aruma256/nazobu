@@ -67,31 +67,26 @@ const (
 // TicketServiceClient is a client for the nazobu.v1.TicketService service.
 type TicketServiceClient interface {
 	ListTickets(context.Context, *connect.Request[v1.ListTicketsRequest]) (*connect.Response[v1.ListTicketsResponse], error)
-	// GetTicket は 1 件の ticket を詳細表示用の形（参加者の精算状況を含む）で返す。
 	GetTicket(context.Context, *connect.Request[v1.GetTicketRequest]) (*connect.Response[v1.GetTicketResponse], error)
-	// CreateTicket は新規 ticket を 1 件登録する。参加者も同時に登録する。ログインユーザーなら誰でも実行でき、立替者は実行者になる。
+	// ログインユーザーなら誰でも実行でき、立替者は実行者になる。
 	CreateTicket(context.Context, *connect.Request[v1.CreateTicketRequest]) (*connect.Response[v1.CreateTicketResponse], error)
-	// CreateTicketWithEvent は event と ticket を 1 トランザクションで同時登録する。
+	// event と ticket を同時に登録する。
 	// ログインユーザーなら誰でも実行でき、立替者は実行者になる。
 	CreateTicketWithEvent(context.Context, *connect.Request[v1.CreateTicketWithEventRequest]) (*connect.Response[v1.CreateTicketWithEventResponse], error)
-	// UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
-	// admin もしくは立替者のみ実行可能（event 編集権限は立替者にも開放）。
+	// ticket と紐づく event を同時に更新する。admin もしくは立替者のみ実行可能。
 	// 同 event に他の ticket がある場合、event の更新内容はそれら全てに波及する。
 	UpdateTicketWithEvent(context.Context, *connect.Request[v1.UpdateTicketWithEventRequest]) (*connect.Response[v1.UpdateTicketWithEventResponse], error)
-	// AddTicketParticipants は ticket の参加者を 1 人以上追加する。
 	// admin もしくは立替者のみ実行可能。既に存在する user_id は無視する。
 	// 追加によって max_participants を超える場合は失敗する。
 	AddTicketParticipants(context.Context, *connect.Request[v1.AddTicketParticipantsRequest]) (*connect.Response[v1.AddTicketParticipantsResponse], error)
-	// RemoveTicketParticipant は ticket の参加者を 1 人削除する。
 	// admin もしくは立替者のみ実行可能。立替者本人は削除できない。
 	RemoveTicketParticipant(context.Context, *connect.Request[v1.RemoveTicketParticipantRequest]) (*connect.Response[v1.RemoveTicketParticipantResponse], error)
-	// UpdateTicketParticipantSettlement は参加者の精算状態を切り替える。
 	// admin もしくは立替者のみ実行可能。立替者本人に対しては実行不可。
 	UpdateTicketParticipantSettlement(context.Context, *connect.Request[v1.UpdateTicketParticipantSettlementRequest]) (*connect.Response[v1.UpdateTicketParticipantSettlementResponse], error)
-	// GrantTicketSpoilerChannelAccess は event の Discord ネタバレチャンネルを必要に応じて作成し、
+	// event の Discord ネタバレチャンネルを必要に応じて作成し、
 	// 指定 ticket の現在の参加者へ閲覧権限を追加付与する。admin のみ実行可能。
 	GrantTicketSpoilerChannelAccess(context.Context, *connect.Request[v1.GrantTicketSpoilerChannelAccessRequest]) (*connect.Response[v1.GrantTicketSpoilerChannelAccessResponse], error)
-	// DeleteTicket は ticket を完全削除する。admin もしくは立替者のみ。参加・精算情報も削除する。
+	// admin もしくは立替者のみ。参加・精算情報も削除する。
 	DeleteTicket(context.Context, *connect.Request[v1.DeleteTicketRequest]) (*connect.Response[v1.DeleteTicketResponse], error)
 }
 
@@ -237,31 +232,26 @@ func (c *ticketServiceClient) DeleteTicket(ctx context.Context, req *connect.Req
 // TicketServiceHandler is an implementation of the nazobu.v1.TicketService service.
 type TicketServiceHandler interface {
 	ListTickets(context.Context, *connect.Request[v1.ListTicketsRequest]) (*connect.Response[v1.ListTicketsResponse], error)
-	// GetTicket は 1 件の ticket を詳細表示用の形（参加者の精算状況を含む）で返す。
 	GetTicket(context.Context, *connect.Request[v1.GetTicketRequest]) (*connect.Response[v1.GetTicketResponse], error)
-	// CreateTicket は新規 ticket を 1 件登録する。参加者も同時に登録する。ログインユーザーなら誰でも実行でき、立替者は実行者になる。
+	// ログインユーザーなら誰でも実行でき、立替者は実行者になる。
 	CreateTicket(context.Context, *connect.Request[v1.CreateTicketRequest]) (*connect.Response[v1.CreateTicketResponse], error)
-	// CreateTicketWithEvent は event と ticket を 1 トランザクションで同時登録する。
+	// event と ticket を同時に登録する。
 	// ログインユーザーなら誰でも実行でき、立替者は実行者になる。
 	CreateTicketWithEvent(context.Context, *connect.Request[v1.CreateTicketWithEventRequest]) (*connect.Response[v1.CreateTicketWithEventResponse], error)
-	// UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
-	// admin もしくは立替者のみ実行可能（event 編集権限は立替者にも開放）。
+	// ticket と紐づく event を同時に更新する。admin もしくは立替者のみ実行可能。
 	// 同 event に他の ticket がある場合、event の更新内容はそれら全てに波及する。
 	UpdateTicketWithEvent(context.Context, *connect.Request[v1.UpdateTicketWithEventRequest]) (*connect.Response[v1.UpdateTicketWithEventResponse], error)
-	// AddTicketParticipants は ticket の参加者を 1 人以上追加する。
 	// admin もしくは立替者のみ実行可能。既に存在する user_id は無視する。
 	// 追加によって max_participants を超える場合は失敗する。
 	AddTicketParticipants(context.Context, *connect.Request[v1.AddTicketParticipantsRequest]) (*connect.Response[v1.AddTicketParticipantsResponse], error)
-	// RemoveTicketParticipant は ticket の参加者を 1 人削除する。
 	// admin もしくは立替者のみ実行可能。立替者本人は削除できない。
 	RemoveTicketParticipant(context.Context, *connect.Request[v1.RemoveTicketParticipantRequest]) (*connect.Response[v1.RemoveTicketParticipantResponse], error)
-	// UpdateTicketParticipantSettlement は参加者の精算状態を切り替える。
 	// admin もしくは立替者のみ実行可能。立替者本人に対しては実行不可。
 	UpdateTicketParticipantSettlement(context.Context, *connect.Request[v1.UpdateTicketParticipantSettlementRequest]) (*connect.Response[v1.UpdateTicketParticipantSettlementResponse], error)
-	// GrantTicketSpoilerChannelAccess は event の Discord ネタバレチャンネルを必要に応じて作成し、
+	// event の Discord ネタバレチャンネルを必要に応じて作成し、
 	// 指定 ticket の現在の参加者へ閲覧権限を追加付与する。admin のみ実行可能。
 	GrantTicketSpoilerChannelAccess(context.Context, *connect.Request[v1.GrantTicketSpoilerChannelAccessRequest]) (*connect.Response[v1.GrantTicketSpoilerChannelAccessResponse], error)
-	// DeleteTicket は ticket を完全削除する。admin もしくは立替者のみ。参加・精算情報も削除する。
+	// admin もしくは立替者のみ。参加・精算情報も削除する。
 	DeleteTicket(context.Context, *connect.Request[v1.DeleteTicketRequest]) (*connect.Response[v1.DeleteTicketResponse], error)
 }
 

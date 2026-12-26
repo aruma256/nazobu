@@ -59,7 +59,7 @@ func (*ListEventsRequest) Descriptor() ([]byte, []int) {
 
 type ListEventsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// events は created_at 降順。
+	// created_at 降順。
 	Events        []*Event `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -107,7 +107,7 @@ type Event struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Title string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Url   string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
-	// 紐づく ticket（start_at 降順）。
+	// start_at 降順。
 	Tickets []*EventTicket `protobuf:"bytes,4,rep,name=tickets,proto3" json:"tickets,omitempty"`
 	// 開場時間が開演時刻（ticket.start_at）の何分前か。任意。
 	DoorsOpenMinutesBefore *int32 `protobuf:"varint,5,opt,name=doors_open_minutes_before,json=doorsOpenMinutesBefore,proto3,oneof" json:"doors_open_minutes_before,omitempty"`

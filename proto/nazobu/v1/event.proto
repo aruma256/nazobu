@@ -7,19 +7,18 @@ option go_package = "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1;n
 service EventService {
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
   rpc GetEvent(GetEventRequest) returns (GetEventResponse);
-  // LinkEventSpoilerChannel は既存の Discord チャンネルを未紐づけの公演に紐づける。admin のみ。
+  // 既存の Discord チャンネルを未紐づけの公演に紐づける。admin のみ。
   rpc LinkEventSpoilerChannel(LinkEventSpoilerChannelRequest) returns (LinkEventSpoilerChannelResponse);
-  // JoinEventSpoilerChannel は紐づけ済みチャンネルの閲覧権限を本人に付与する。
+  // 紐づけ済みチャンネルの閲覧権限を本人に付与する。
   rpc JoinEventSpoilerChannel(JoinEventSpoilerChannelRequest) returns (JoinEventSpoilerChannelResponse);
-  // DeleteEvent は event を完全削除する。admin のみ。チケットが残っている場合は削除不可。
+  // admin のみ。チケットが残っている場合は削除不可。
   rpc DeleteEvent(DeleteEventRequest) returns (DeleteEventResponse);
-
 }
 
 message ListEventsRequest {}
 
 message ListEventsResponse {
-  // events は created_at 降順。
+  // created_at 降順。
   repeated Event events = 1;
 }
 
@@ -27,7 +26,7 @@ message Event {
   string id = 1;
   string title = 2;
   string url = 3;
-  // 紐づく ticket（start_at 降順）。
+  // start_at 降順。
   repeated EventTicket tickets = 4;
   // 開場時間が開演時刻（ticket.start_at）の何分前か。任意。
   optional int32 doors_open_minutes_before = 5;

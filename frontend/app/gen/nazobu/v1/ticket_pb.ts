@@ -30,7 +30,7 @@ export const ListTicketsRequestSchema: GenMessage<ListTicketsRequest> = /*@__PUR
  */
 export type ListTicketsResponse = Message<"nazobu.v1.ListTicketsResponse"> & {
   /**
-   * tickets は start_at 降順 / id 昇順。
+   * start_at 降順 / id 昇順。
    *
    * @generated from field: repeated nazobu.v1.Ticket tickets = 1;
    */
@@ -71,14 +71,14 @@ export type Ticket = Message<"nazobu.v1.Ticket"> & {
   pricePerPerson: number;
 
   /**
-   * 集合日時（RFC3339, JST オフセット +09:00。集合時刻が決まっていない場合は空文字）。
+   * 集合日時（RFC3339, JST。空文字なら未設定）。
    *
    * @generated from field: string meeting_at = 6;
    */
   meetingAt: string;
 
   /**
-   * 集合場所（空文字なら未設定）。
+   * 空文字なら未設定。
    *
    * @generated from field: string meeting_place = 7;
    */
@@ -97,14 +97,14 @@ export type Ticket = Message<"nazobu.v1.Ticket"> & {
   participantNames: string[];
 
   /**
-   * 公演の URL（任意。空文字なら未設定）。
+   * 空文字なら未設定。
    *
    * @generated from field: string event_url = 10;
    */
   eventUrl: string;
 
   /**
-   * 開演日時（RFC3339, JST オフセット +09:00）。
+   * 開演日時（RFC3339, JST）。
    *
    * @generated from field: string start_at = 11;
    */
@@ -195,14 +195,14 @@ export type GetTicketResponse = Message<"nazobu.v1.GetTicketResponse"> & {
   ticket?: Ticket | undefined;
 
   /**
-   * ticket の参加者一覧。created_at 昇順。
+   * created_at 昇順。
    *
    * @generated from field: repeated nazobu.v1.TicketParticipant participants = 2;
    */
   participants: TicketParticipant[];
 
   /**
-   * 現在ログイン中の user が編集権限を持つか（admin もしくは立替者）。
+   * 実行者が admin もしくは立替者か。
    *
    * @generated from field: bool can_edit = 3;
    */
@@ -238,7 +238,7 @@ export type TicketParticipant = Message<"nazobu.v1.TicketParticipant"> & {
   name: string;
 
   /**
-   * 自分の精算が完了しているか。立替者本人なら常に true。
+   * 立替者本人なら常に true。
    *
    * @generated from field: bool settled = 3;
    */
@@ -276,14 +276,14 @@ export type CreateTicketRequest = Message<"nazobu.v1.CreateTicketRequest"> & {
   pricePerPerson: number;
 
   /**
-   * 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
+   * 集合日時（RFC3339, JST。空文字なら未設定）。
    *
    * @generated from field: string meeting_at = 4;
    */
   meetingAt: string;
 
   /**
-   * 集合場所（空文字なら未設定）。
+   * 空文字なら未設定。
    *
    * @generated from field: string meeting_place = 5;
    */
@@ -304,8 +304,8 @@ export type CreateTicketRequest = Message<"nazobu.v1.CreateTicketRequest"> & {
   startAt: string;
 
   /**
-   * このチケット 1 枚で参加できる最大人数。新規登録では必須・1 以上。
-   * participant_user_ids の件数 + unregistered_participants_count 以上である必要がある。
+   * このチケット 1 枚で参加できる最大人数。1 以上、
+   * participant_user_ids の件数 + unregistered_participants_count 以上。
    *
    * @generated from field: int32 max_participants = 8;
    */
@@ -319,7 +319,7 @@ export type CreateTicketRequest = Message<"nazobu.v1.CreateTicketRequest"> & {
   unregisteredParticipantsCount: number;
 
   /**
-   * チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+   * 空文字なら未設定。2000 文字以内。
    *
    * @generated from field: string memo = 10;
    */
@@ -414,7 +414,7 @@ export type CreateTicketWithEventRequest = Message<"nazobu.v1.CreateTicketWithEv
   meetingAt: string;
 
   /**
-   * 集合場所（空文字なら未設定）。
+   * 空文字なら未設定。
    *
    * @generated from field: string meeting_place = 10;
    */
@@ -443,7 +443,7 @@ export type CreateTicketWithEventRequest = Message<"nazobu.v1.CreateTicketWithEv
   unregisteredParticipantsCount: number;
 
   /**
-   * チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+   * 空文字なら未設定。2000 文字以内。
    *
    * @generated from field: string memo = 14;
    */
@@ -528,7 +528,7 @@ export type UpdateTicketWithEventRequest = Message<"nazobu.v1.UpdateTicketWithEv
   meetingAt: string;
 
   /**
-   * 集合場所（空文字なら未設定）。
+   * 空文字なら未設定。
    *
    * @generated from field: string meeting_place = 10;
    */
@@ -549,7 +549,7 @@ export type UpdateTicketWithEventRequest = Message<"nazobu.v1.UpdateTicketWithEv
   purchasedByUserId: string;
 
   /**
-   * 1 以上、現在の参加者数 + unregistered_participants_count 以上である必要がある。
+   * 1 以上、現在の参加者数 + unregistered_participants_count 以上。
    *
    * @generated from field: int32 max_participants = 13;
    */
@@ -563,7 +563,7 @@ export type UpdateTicketWithEventRequest = Message<"nazobu.v1.UpdateTicketWithEv
   unregisteredParticipantsCount: number;
 
   /**
-   * チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+   * 空文字なら未設定。2000 文字以内。
    *
    * @generated from field: string memo = 15;
    */
@@ -681,8 +681,6 @@ export type UpdateTicketParticipantSettlementRequest = Message<"nazobu.v1.Update
   userId: string;
 
   /**
-   * true = 精算済みにする、false = 未精算に戻す。
-   *
    * @generated from field: bool settled = 3;
    */
   settled: boolean;
@@ -792,8 +790,6 @@ export const TicketService: GenService<{
     output: typeof ListTicketsResponseSchema;
   },
   /**
-   * GetTicket は 1 件の ticket を詳細表示用の形（参加者の精算状況を含む）で返す。
-   *
    * @generated from rpc nazobu.v1.TicketService.GetTicket
    */
   getTicket: {
@@ -802,7 +798,7 @@ export const TicketService: GenService<{
     output: typeof GetTicketResponseSchema;
   },
   /**
-   * CreateTicket は新規 ticket を 1 件登録する。参加者も同時に登録する。ログインユーザーなら誰でも実行でき、立替者は実行者になる。
+   * ログインユーザーなら誰でも実行でき、立替者は実行者になる。
    *
    * @generated from rpc nazobu.v1.TicketService.CreateTicket
    */
@@ -812,7 +808,7 @@ export const TicketService: GenService<{
     output: typeof CreateTicketResponseSchema;
   },
   /**
-   * CreateTicketWithEvent は event と ticket を 1 トランザクションで同時登録する。
+   * event と ticket を同時に登録する。
    * ログインユーザーなら誰でも実行でき、立替者は実行者になる。
    *
    * @generated from rpc nazobu.v1.TicketService.CreateTicketWithEvent
@@ -823,8 +819,7 @@ export const TicketService: GenService<{
     output: typeof CreateTicketWithEventResponseSchema;
   },
   /**
-   * UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
-   * admin もしくは立替者のみ実行可能（event 編集権限は立替者にも開放）。
+   * ticket と紐づく event を同時に更新する。admin もしくは立替者のみ実行可能。
    * 同 event に他の ticket がある場合、event の更新内容はそれら全てに波及する。
    *
    * @generated from rpc nazobu.v1.TicketService.UpdateTicketWithEvent
@@ -835,7 +830,6 @@ export const TicketService: GenService<{
     output: typeof UpdateTicketWithEventResponseSchema;
   },
   /**
-   * AddTicketParticipants は ticket の参加者を 1 人以上追加する。
    * admin もしくは立替者のみ実行可能。既に存在する user_id は無視する。
    * 追加によって max_participants を超える場合は失敗する。
    *
@@ -847,7 +841,6 @@ export const TicketService: GenService<{
     output: typeof AddTicketParticipantsResponseSchema;
   },
   /**
-   * RemoveTicketParticipant は ticket の参加者を 1 人削除する。
    * admin もしくは立替者のみ実行可能。立替者本人は削除できない。
    *
    * @generated from rpc nazobu.v1.TicketService.RemoveTicketParticipant
@@ -858,7 +851,6 @@ export const TicketService: GenService<{
     output: typeof RemoveTicketParticipantResponseSchema;
   },
   /**
-   * UpdateTicketParticipantSettlement は参加者の精算状態を切り替える。
    * admin もしくは立替者のみ実行可能。立替者本人に対しては実行不可。
    *
    * @generated from rpc nazobu.v1.TicketService.UpdateTicketParticipantSettlement
@@ -869,7 +861,7 @@ export const TicketService: GenService<{
     output: typeof UpdateTicketParticipantSettlementResponseSchema;
   },
   /**
-   * GrantTicketSpoilerChannelAccess は event の Discord ネタバレチャンネルを必要に応じて作成し、
+   * event の Discord ネタバレチャンネルを必要に応じて作成し、
    * 指定 ticket の現在の参加者へ閲覧権限を追加付与する。admin のみ実行可能。
    *
    * @generated from rpc nazobu.v1.TicketService.GrantTicketSpoilerChannelAccess
@@ -880,7 +872,7 @@ export const TicketService: GenService<{
     output: typeof GrantTicketSpoilerChannelAccessResponseSchema;
   },
   /**
-   * DeleteTicket は ticket を完全削除する。admin もしくは立替者のみ。参加・精算情報も削除する。
+   * admin もしくは立替者のみ。参加・精算情報も削除する。
    *
    * @generated from rpc nazobu.v1.TicketService.DeleteTicket
    */

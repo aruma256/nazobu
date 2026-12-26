@@ -59,7 +59,7 @@ func (*ListTicketsRequest) Descriptor() ([]byte, []int) {
 
 type ListTicketsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// tickets は start_at 降順 / id 昇順。
+	// start_at 降順 / id 昇順。
 	Tickets       []*Ticket `protobuf:"bytes,1,rep,name=tickets,proto3" json:"tickets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -109,16 +109,16 @@ type Ticket struct {
 	EventTitle string                 `protobuf:"bytes,3,opt,name=event_title,json=eventTitle,proto3" json:"event_title,omitempty"`
 	// 一人あたりの精算額（円）。
 	PricePerPerson int32 `protobuf:"varint,5,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
-	// 集合日時（RFC3339, JST オフセット +09:00。集合時刻が決まっていない場合は空文字）。
+	// 集合日時（RFC3339, JST。空文字なら未設定）。
 	MeetingAt string `protobuf:"bytes,6,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	// 集合場所（空文字なら未設定）。
+	// 空文字なら未設定。
 	MeetingPlace  string `protobuf:"bytes,7,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
 	PurchaserName string `protobuf:"bytes,8,opt,name=purchaser_name,json=purchaserName,proto3" json:"purchaser_name,omitempty"`
 	// 参加者の表示名（created_at 昇順）。立替者も参加者なら含む。
 	ParticipantNames []string `protobuf:"bytes,9,rep,name=participant_names,json=participantNames,proto3" json:"participant_names,omitempty"`
-	// 公演の URL（任意。空文字なら未設定）。
+	// 空文字なら未設定。
 	EventUrl string `protobuf:"bytes,10,opt,name=event_url,json=eventUrl,proto3" json:"event_url,omitempty"`
-	// 開演日時（RFC3339, JST オフセット +09:00）。
+	// 開演日時（RFC3339, JST）。
 	StartAt string `protobuf:"bytes,11,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
 	// このチケット 1 枚で参加できる最大人数。1 以上。
 	MaxParticipants int32 `protobuf:"varint,12,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
@@ -335,9 +335,9 @@ func (x *GetTicketRequest) GetTicketId() string {
 type GetTicketResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Ticket *Ticket                `protobuf:"bytes,1,opt,name=ticket,proto3" json:"ticket,omitempty"`
-	// ticket の参加者一覧。created_at 昇順。
+	// created_at 昇順。
 	Participants []*TicketParticipant `protobuf:"bytes,2,rep,name=participants,proto3" json:"participants,omitempty"`
-	// 現在ログイン中の user が編集権限を持つか（admin もしくは立替者）。
+	// 実行者が admin もしくは立替者か。
 	CanEdit bool `protobuf:"varint,3,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
 	// Discord ネタバレチャンネル。未作成または Discord 設定が無い場合は空文字。
 	DiscordSpoilerChannelUrl string `protobuf:"bytes,4,opt,name=discord_spoiler_channel_url,json=discordSpoilerChannelUrl,proto3" json:"discord_spoiler_channel_url,omitempty"`
@@ -407,7 +407,7 @@ type TicketParticipant struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// 自分の精算が完了しているか。立替者本人なら常に true。
+	// 立替者本人なら常に true。
 	Settled bool `protobuf:"varint,3,opt,name=settled,proto3" json:"settled,omitempty"`
 	// 立替者は精算操作の対象外、また削除もできない。
 	IsPurchaser   bool `protobuf:"varint,4,opt,name=is_purchaser,json=isPurchaser,proto3" json:"is_purchaser,omitempty"`
@@ -478,20 +478,20 @@ type CreateTicketRequest struct {
 	EventId string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// 一人あたりの精算額（円、0 以上）。
 	PricePerPerson int32 `protobuf:"varint,3,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
-	// 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
+	// 集合日時（RFC3339, JST。空文字なら未設定）。
 	MeetingAt string `protobuf:"bytes,4,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	// 集合場所（空文字なら未設定）。
+	// 空文字なら未設定。
 	MeetingPlace string `protobuf:"bytes,5,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
 	// 参加者の user id。立替者（= ログイン中の user）を含めても構わない。1 件以上。
 	ParticipantUserIds []string `protobuf:"bytes,6,rep,name=participant_user_ids,json=participantUserIds,proto3" json:"participant_user_ids,omitempty"`
 	// 開演日時（RFC3339, JST）。
 	StartAt string `protobuf:"bytes,7,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
-	// このチケット 1 枚で参加できる最大人数。新規登録では必須・1 以上。
-	// participant_user_ids の件数 + unregistered_participants_count 以上である必要がある。
+	// このチケット 1 枚で参加できる最大人数。1 以上、
+	// participant_user_ids の件数 + unregistered_participants_count 以上。
 	MaxParticipants int32 `protobuf:"varint,8,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
 	// 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
 	UnregisteredParticipantsCount int32 `protobuf:"varint,9,opt,name=unregistered_participants_count,json=unregisteredParticipantsCount,proto3" json:"unregistered_participants_count,omitempty"`
-	// チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+	// 空文字なら未設定。2000 文字以内。
 	Memo          string `protobuf:"bytes,10,opt,name=memo,proto3" json:"memo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -652,7 +652,7 @@ type CreateTicketWithEventRequest struct {
 	StartAt string `protobuf:"bytes,8,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
 	// 集合日時（RFC3339, JST。空文字なら未設定）。
 	MeetingAt string `protobuf:"bytes,9,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	// 集合場所（空文字なら未設定）。
+	// 空文字なら未設定。
 	MeetingPlace string `protobuf:"bytes,10,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
 	// 参加者の user id。1 件以上。
 	ParticipantUserIds []string `protobuf:"bytes,11,rep,name=participant_user_ids,json=participantUserIds,proto3" json:"participant_user_ids,omitempty"`
@@ -661,7 +661,7 @@ type CreateTicketWithEventRequest struct {
 	MaxParticipants int32 `protobuf:"varint,12,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
 	// 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
 	UnregisteredParticipantsCount int32 `protobuf:"varint,13,opt,name=unregistered_participants_count,json=unregisteredParticipantsCount,proto3" json:"unregistered_participants_count,omitempty"`
-	// チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+	// 空文字なら未設定。2000 文字以内。
 	Memo          string `protobuf:"bytes,14,opt,name=memo,proto3" json:"memo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -852,17 +852,17 @@ type UpdateTicketWithEventRequest struct {
 	PricePerPerson int32 `protobuf:"varint,8,opt,name=price_per_person,json=pricePerPerson,proto3" json:"price_per_person,omitempty"`
 	// 集合日時（RFC3339, JST。空文字なら未設定）。
 	MeetingAt string `protobuf:"bytes,9,opt,name=meeting_at,json=meetingAt,proto3" json:"meeting_at,omitempty"`
-	// 集合場所（空文字なら未設定）。
+	// 空文字なら未設定。
 	MeetingPlace string `protobuf:"bytes,10,opt,name=meeting_place,json=meetingPlace,proto3" json:"meeting_place,omitempty"`
 	// 開演日時（RFC3339, JST）。
 	StartAt string `protobuf:"bytes,11,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
 	// 立替者の user id。ticket の参加者のいずれかを指定する。
 	PurchasedByUserId string `protobuf:"bytes,12,opt,name=purchased_by_user_id,json=purchasedByUserId,proto3" json:"purchased_by_user_id,omitempty"`
-	// 1 以上、現在の参加者数 + unregistered_participants_count 以上である必要がある。
+	// 1 以上、現在の参加者数 + unregistered_participants_count 以上。
 	MaxParticipants int32 `protobuf:"varint,13,opt,name=max_participants,json=maxParticipants,proto3" json:"max_participants,omitempty"`
 	// 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
 	UnregisteredParticipantsCount int32 `protobuf:"varint,14,opt,name=unregistered_participants_count,json=unregisteredParticipantsCount,proto3" json:"unregistered_participants_count,omitempty"`
-	// チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+	// 空文字なら未設定。2000 文字以内。
 	Memo          string `protobuf:"bytes,15,opt,name=memo,proto3" json:"memo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1225,11 +1225,10 @@ func (*RemoveTicketParticipantResponse) Descriptor() ([]byte, []int) {
 }
 
 type UpdateTicketParticipantSettlementRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	TicketId string                 `protobuf:"bytes,1,opt,name=ticket_id,json=ticketId,proto3" json:"ticket_id,omitempty"`
-	UserId   string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// true = 精算済みにする、false = 未精算に戻す。
-	Settled       bool `protobuf:"varint,3,opt,name=settled,proto3" json:"settled,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TicketId      string                 `protobuf:"bytes,1,opt,name=ticket_id,json=ticketId,proto3" json:"ticket_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Settled       bool                   `protobuf:"varint,3,opt,name=settled,proto3" json:"settled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

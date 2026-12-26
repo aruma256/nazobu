@@ -6,18 +6,18 @@ import "nazobu/v1/ticket.proto";
 
 option go_package = "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1;nazobuv1";
 
+// 未ログインなら unauthenticated。
 service MyPageService {
   // 自分が参加しており、立替者が自分以外で、開演済みのうち未精算のチケット一覧。
-  // start_at 昇順。未ログインなら unauthenticated。
+  // start_at 昇順。
   rpc ListMyUnsettledTickets(ListMyUnsettledTicketsRequest) returns (ListMyUnsettledTicketsResponse);
   // 自分が立て替えたチケットのうち、他参加者の精算が残っており開演済みのもの一覧。
-  // start_at 昇順。未ログインなら unauthenticated。
+  // start_at 昇順。
   rpc ListMyUnsettledReceivables(ListMyUnsettledReceivablesRequest) returns (ListMyUnsettledReceivablesResponse);
-  // 自分が参加予定で start_at が当日 0:00（JST）以降のチケット一覧。終了予定時刻を過ぎたものは除く。start_at 昇順。未ログインなら unauthenticated。
+  // 自分が参加予定で start_at が当日 0:00（JST）以降のチケット一覧。終了予定時刻を過ぎたものは除く。start_at 昇順。
   rpc ListMyUpcomingTickets(ListMyUpcomingTicketsRequest) returns (ListMyUpcomingTicketsResponse);
-  // ListMonthlyTickets は指定された年月の自分の参加チケット履歴を返す。
-  // year/month を共に 0 で渡すと「サーバ JST 基準の前月」を既定として返す。
-  // 未ログインなら unauthenticated。
+  // 指定した年月の自分の参加チケット。当日 0:00（JST）以降に開演するものは含まない。
+  // year / month が共に 0 なら JST での前月。
   rpc ListMonthlyTickets(ListMonthlyTicketsRequest) returns (ListMonthlyTicketsResponse);
 }
 
@@ -40,18 +40,16 @@ message ListMyUpcomingTicketsResponse {
 }
 
 message ListMonthlyTicketsRequest {
-  // JST での年。
   int32 year = 1;
-  // JST での月（1〜12）。
+  // 1〜12。
   int32 month = 2;
 }
 
 message ListMonthlyTicketsResponse {
-  // 指定月（または既定の前月）に start_at がある自分の ticket（start_at 昇順）。
+  // start_at 昇順。
   repeated MonthlyTicket monthly = 1;
-  // 実際に返した年（既定値リクエスト時はサーバが決定した前月の年）。
+  // 実際に返した年月。
   int32 year = 2;
-  // 実際に返した月。
   int32 month = 3;
 }
 
@@ -60,6 +58,6 @@ message MonthlyTicket {
   string event_title = 2;
   // 開演日時（RFC3339, JST）。
   string start_at = 3;
-  // 自分の精算が完了しているか。自分が立て替えた ticket は常に true 扱い。
+  // 自分が立て替えた ticket は常に true。
   bool settled = 4;
 }

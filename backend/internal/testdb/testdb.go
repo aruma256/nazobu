@@ -57,7 +57,7 @@ func configFromEnv() config.DBConfig {
 		Port:     port,
 		User:     os.Getenv("TEST_DB_USER"),
 		Password: os.Getenv("TEST_DB_PASSWORD"),
-		Name:     os.Getenv("TEST_DB_NAME") + "_" + packageSuffix(),
+		Name:     os.Getenv("TEST_DB_NAME_PREFIX") + "_" + packageSuffix(),
 	}
 }
 

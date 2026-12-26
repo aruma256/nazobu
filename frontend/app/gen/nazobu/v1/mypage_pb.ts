@@ -109,14 +109,12 @@ export const ListMyUpcomingTicketsResponseSchema: GenMessage<ListMyUpcomingTicke
  */
 export type ListMonthlyTicketsRequest = Message<"nazobu.v1.ListMonthlyTicketsRequest"> & {
   /**
-   * JST での年。
-   *
    * @generated from field: int32 year = 1;
    */
   year: number;
 
   /**
-   * JST での月（1〜12）。
+   * 1〜12。
    *
    * @generated from field: int32 month = 2;
    */
@@ -135,22 +133,20 @@ export const ListMonthlyTicketsRequestSchema: GenMessage<ListMonthlyTicketsReque
  */
 export type ListMonthlyTicketsResponse = Message<"nazobu.v1.ListMonthlyTicketsResponse"> & {
   /**
-   * 指定月（または既定の前月）に start_at がある自分の ticket（start_at 昇順）。
+   * start_at 昇順。
    *
    * @generated from field: repeated nazobu.v1.MonthlyTicket monthly = 1;
    */
   monthly: MonthlyTicket[];
 
   /**
-   * 実際に返した年（既定値リクエスト時はサーバが決定した前月の年）。
+   * 実際に返した年月。
    *
    * @generated from field: int32 year = 2;
    */
   year: number;
 
   /**
-   * 実際に返した月。
-   *
    * @generated from field: int32 month = 3;
    */
   month: number;
@@ -185,7 +181,7 @@ export type MonthlyTicket = Message<"nazobu.v1.MonthlyTicket"> & {
   startAt: string;
 
   /**
-   * 自分の精算が完了しているか。自分が立て替えた ticket は常に true 扱い。
+   * 自分が立て替えた ticket は常に true。
    *
    * @generated from field: bool settled = 4;
    */
@@ -200,12 +196,14 @@ export const MonthlyTicketSchema: GenMessage<MonthlyTicket> = /*@__PURE__*/
   messageDesc(file_nazobu_v1_mypage, 8);
 
 /**
+ * 未ログインなら unauthenticated。
+ *
  * @generated from service nazobu.v1.MyPageService
  */
 export const MyPageService: GenService<{
   /**
    * 自分が参加しており、立替者が自分以外で、開演済みのうち未精算のチケット一覧。
-   * start_at 昇順。未ログインなら unauthenticated。
+   * start_at 昇順。
    *
    * @generated from rpc nazobu.v1.MyPageService.ListMyUnsettledTickets
    */
@@ -216,7 +214,7 @@ export const MyPageService: GenService<{
   },
   /**
    * 自分が立て替えたチケットのうち、他参加者の精算が残っており開演済みのもの一覧。
-   * start_at 昇順。未ログインなら unauthenticated。
+   * start_at 昇順。
    *
    * @generated from rpc nazobu.v1.MyPageService.ListMyUnsettledReceivables
    */
@@ -226,7 +224,7 @@ export const MyPageService: GenService<{
     output: typeof ListMyUnsettledReceivablesResponseSchema;
   },
   /**
-   * 自分が参加予定で start_at が当日 0:00（JST）以降のチケット一覧。終了予定時刻を過ぎたものは除く。start_at 昇順。未ログインなら unauthenticated。
+   * 自分が参加予定で start_at が当日 0:00（JST）以降のチケット一覧。終了予定時刻を過ぎたものは除く。start_at 昇順。
    *
    * @generated from rpc nazobu.v1.MyPageService.ListMyUpcomingTickets
    */
@@ -236,9 +234,8 @@ export const MyPageService: GenService<{
     output: typeof ListMyUpcomingTicketsResponseSchema;
   },
   /**
-   * ListMonthlyTickets は指定された年月の自分の参加チケット履歴を返す。
-   * year/month を共に 0 で渡すと「サーバ JST 基準の前月」を既定として返す。
-   * 未ログインなら unauthenticated。
+   * 指定した年月の自分の参加チケット。当日 0:00（JST）以降に開演するものは含まない。
+   * year / month が共に 0 なら JST での前月。
    *
    * @generated from rpc nazobu.v1.MyPageService.ListMonthlyTickets
    */

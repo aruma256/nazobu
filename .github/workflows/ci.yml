@@ -12,12 +12,9 @@ jobs:
   backend:
     name: backend / build / test / lint
     runs-on: ubuntu-latest
-    # 統合テスト用の MySQL。ジョブ終了とともに破棄される使い捨て。
-    # MySQL 8 の既定 charset は utf8mb4 / utf8mb4_0900_ai_ci なので compose のような
-    # command 上書きは不要（service container では command を指定できない）。
     services:
       mysql-test:
-        # compose.yaml の mysql イメージのバージョンと揃える。
+        # compose.yaml の mysql イメージとバージョンを揃える
         image: mirror.gcr.io/mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
         env:
           MYSQL_ROOT_PASSWORD: test
@@ -29,13 +26,11 @@ jobs:
           --health-timeout 5s
           --health-retries 30
     env:
-      # testdb パッケージが参照する接続先。compose の mysql-test と同じ固定クレデンシャル。
-      # TEST_DB_NAME は基底名で、実際にはパッケージごとの suffix が付く（root 接続はそのため）
       TEST_DB_HOST: 127.0.0.1
       TEST_DB_PORT: "3306"
       TEST_DB_USER: root
       TEST_DB_PASSWORD: test
-      TEST_DB_NAME: nazobu_test
+      TEST_DB_NAME_PREFIX: nazobu_test
     defaults:
       run:
         working-directory: backend
@@ -50,9 +45,8 @@ jobs:
       - run: go build ./...
       - name: test (with coverage)
         run: |
-          # 自動生成物 (internal/gen) と cobra コマンド (cmd) は -coverpkg で母数から除外
-          PKGS=$(go list ./... | grep -v '/internal/gen' | grep -v '/cmd' | paste -sd,)
-          go test -coverprofile=coverage.out -covermode=atomic -coverpkg="$PKGS" ./...
+          COVERAGE_TARGET_PKGS=$(go list ./... | grep -v '/internal/gen' | grep -v '/cmd' | paste -sd,)
+          go test -coverprofile=coverage.out -covermode=atomic -coverpkg="$COVERAGE_TARGET_PKGS" ./...
       - name: coverage summary
         run: |
           go tool cover -func=coverage.out | tee /tmp/cov-func.txt
@@ -78,7 +72,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
-          # compose.yaml の node イメージのバージョンと揃える
+          # compose.yaml の node イメージとバージョンを揃える
           node-version: 26.15.1
           cache: npm
           cache-dependency-path: frontend/package-lock.json
