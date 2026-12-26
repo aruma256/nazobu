@@ -30,9 +30,6 @@ type discordSpoilerChannelManager interface {
 	DeleteChannel(ctx context.Context, channelID string) error
 }
 
-// GrantTicketSpoilerChannelAccess は event のネタバレチャンネルを必要に応じて作成し、
-// 指定 ticket の現在の参加者に VIEW_CHANNEL を追加付与する。参加者から外れた人の
-// 権限はこの処理では削除しない。
 func (s *ticketService) GrantTicketSpoilerChannelAccess(
 	ctx context.Context,
 	req *connect.Request[nazobuv1.GrantTicketSpoilerChannelAccessRequest],

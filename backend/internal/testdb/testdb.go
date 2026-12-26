@@ -20,9 +20,6 @@ var (
 	setupErr  error
 )
 
-// Open は統合テスト用の DB 接続を返す。
-// TEST_DB_HOST が未設定なら t.Skip する。呼び出しのたびに全テーブルを
-// TRUNCATE するため、テスト間でデータは共有されない（このため t.Parallel とは併用しない）。
 func Open(t *testing.T) *sql.DB {
 	t.Helper()
 

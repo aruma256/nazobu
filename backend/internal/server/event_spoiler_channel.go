@@ -18,7 +18,6 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/logging"
 )
 
-// LinkEventSpoilerChannel は既存チャンネルの紐づけだけを行う。Discord 権限は変更しない。
 func (s *eventService) LinkEventSpoilerChannel(ctx context.Context, req *connect.Request[nazobuv1.LinkEventSpoilerChannelRequest]) (response *connect.Response[nazobuv1.LinkEventSpoilerChannelResponse], returnErr error) {
 	defer logRPCFailure(ctx, "LinkEventSpoilerChannel", &returnErr)
 	user, err := lookupSessionUser(ctx, s.db, req.Header())
@@ -99,7 +98,6 @@ func validDiscordSnowflake(s string) bool {
 	return err == nil
 }
 
-// JoinEventSpoilerChannel は参加記録に関係なく本人だけに閲覧権限を付与する。
 func (s *eventService) JoinEventSpoilerChannel(ctx context.Context, req *connect.Request[nazobuv1.JoinEventSpoilerChannelRequest]) (response *connect.Response[nazobuv1.JoinEventSpoilerChannelResponse], returnErr error) {
 	defer logRPCFailure(ctx, "JoinEventSpoilerChannel", &returnErr)
 	user, err := lookupSessionUser(ctx, s.db, req.Header())

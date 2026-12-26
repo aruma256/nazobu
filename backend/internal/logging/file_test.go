@@ -32,7 +32,6 @@ func TestEnableFileUnwritable(t *testing.T) {
 	old := slog.Default()
 	t.Cleanup(func() { slog.SetDefault(old) })
 
-	// ディレクトリはファイルとして開けない。
 	if err := EnableFile(t.TempDir()); err == nil {
 		t.Fatal("エラーになるべき")
 	}

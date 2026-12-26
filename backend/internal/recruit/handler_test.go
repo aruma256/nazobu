@@ -40,7 +40,6 @@ type testResponse struct {
 	} `json:"data"`
 }
 
-// buttons は「ラベル=custom_id」の一覧を返す。
 func (r testResponse) buttons() []string {
 	var result []string
 	for _, row := range r.Data.Components {
@@ -125,7 +124,6 @@ func (e testEndpoint) send(t *testing.T, body string) testResponse {
 	return response
 }
 
-// recruit は募集を作り、専用チャンネルに投稿されたカードを返す。
 func (e testEndpoint) recruit(t *testing.T, userID, message string) postedCard {
 	t.Helper()
 	before := len(e.poster.posted)
@@ -187,7 +185,6 @@ func TestSignatureAndPing(t *testing.T) {
 	})
 }
 
-// DB に触れる前に本人だけへ返すケース。
 func TestInvalidInteractions(t *testing.T) {
 	e := newTestEndpoint(t, nil)
 	for name, body := range map[string]string{
@@ -264,7 +261,6 @@ func TestIntegrationSimultaneousJoin(t *testing.T) {
 	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 	const users = 20
-	// 空の募集を複数並べ、募集をまたいだロックの競合も起きないことを確かめる。
 	customIDs := []string{
 		e.recruit(t, "1", "公演A").customID(),
 		e.recruit(t, "1", "公演B").customID(),
@@ -289,7 +285,6 @@ func TestIntegrationSimultaneousJoin(t *testing.T) {
 	}
 	wg.Wait()
 
-	// 直列化されていれば 1〜20 人の表示がちょうど 1 回ずつ現れる。
 	for _, customID := range customIDs {
 		for n := 1; n <= users; n++ {
 			if got := seen[customID+fmt.Sprint(n)]; got != 1 {
@@ -373,7 +368,6 @@ func TestIntegrationDelete(t *testing.T) {
 		t.Fatal("確認の完了前に消えている")
 	}
 
-	// 確認メッセージ自体も書き換え、ボタンを消す。
 	if got := e.send(t, buttonBody("100", confirmID)); got.Type != 7 || got.Data.Content != "募集を削除しました。" || got.Data.Components == nil || len(got.Data.Components) != 0 {
 		t.Errorf("response = %+v", got)
 	}

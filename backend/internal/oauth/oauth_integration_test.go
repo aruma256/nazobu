@@ -22,7 +22,7 @@ import (
 const (
 	testClientID    = "https://claude.ai/test-client-metadata"
 	testBaseURL     = "https://nazobu.example.com"
-	testRedirectURI = "http://127.0.0.1:3118/callback" // 登録側は port 無しのループバック
+	testRedirectURI = "http://127.0.0.1:3118/callback"
 	testClientName  = "Test Claude"
 	integVerifier   = "integration-verifier-integration-verifier-1234567890"
 )

@@ -22,8 +22,6 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/oauth"
 )
 
-// newRequestLimitTestServer は、本番と同じ登録関数と共通ハンドラでサーバを立てる。
-// どのメソッドも unimplemented を返すので、これが返れば「上限を通過してメソッドまで届いた」と分かる。
 func newRequestLimitTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -41,7 +39,6 @@ func newRequestLimitTestServer(t *testing.T) *httptest.Server {
 	return ts
 }
 
-// protoOfSize は、どのメッセージ型でも未知フィールドとして受理される size バイトほどの proto を作る。
 func protoOfSize(size int) []byte {
 	return protowire.AppendBytes(protowire.AppendTag(nil, 1000, protowire.BytesType), make([]byte, size))
 }
@@ -118,7 +115,6 @@ func TestRPCMessageLimit(t *testing.T) {
 	}
 }
 
-// 入力欄をすべて上限まで埋め、参加者を 200 人にした登録でも通ること。
 func TestRPCMessageLimitAllowsLargestTicket(t *testing.T) {
 	ts := newRequestLimitTestServer(t)
 	participants := make([]string, 200)
@@ -133,7 +129,6 @@ func TestRPCMessageLimitAllowsLargestTicket(t *testing.T) {
 		Memo:               strings.Repeat("😀", ticketMemoMaxChars),
 		ParticipantUserIds: participants,
 	}
-	// web は JSON で送る。
 	for name, opts := range map[string][]connect.ClientOption{
 		"JSON":      {connect.WithProtoJSON()},
 		"JSON+gzip": {connect.WithProtoJSON(), connect.WithSendGzip()},
@@ -175,7 +170,6 @@ func TestRequestBodyLimit(t *testing.T) {
 		if rec.Code != tt.want {
 			t.Errorf("%d バイト: status = %d, want %d", tt.size, rec.Code, tt.want)
 		}
-		// 上限を被せても、アクセスログに経路が残ること。
 		var record map[string]any
 		if err := json.Unmarshal(logs.Bytes(), &record); err != nil {
 			t.Fatalf("invalid log: %v", err)

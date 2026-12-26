@@ -87,8 +87,6 @@ type userResponse struct {
 	ID string `json:"id"`
 }
 
-// CreateSpoilerChannel は @everyone から隠し、指定メンバーだけが閲覧できる
-// テキストチャンネルを設定済みカテゴリ配下に作成する。
 func (c *Client) CreateSpoilerChannel(ctx context.Context, name, topic string, memberIDs []string) (string, error) {
 	if !c.Configured() {
 		return "", fmt.Errorf("Discord ネタバレチャンネル設定が未完了")
@@ -153,8 +151,6 @@ func (c *Client) currentBotUserID(ctx context.Context) (string, error) {
 	return c.botUserID, nil
 }
 
-// GrantMembersView は指定メンバーの既存 overwrite を保ったまま VIEW_CHANNEL を追加する。
-// 対象外メンバーの overwrite は削除しない。
 func (c *Client) GrantMembersView(ctx context.Context, channelID string, memberIDs []string) error {
 	if !c.Configured() {
 		return fmt.Errorf("Discord ネタバレチャンネル設定が未完了")
@@ -302,7 +298,6 @@ func permissionInt(raw string) (*big.Int, error) {
 	return value, nil
 }
 
-// ValidateSpoilerChannel は設定済みサーバーの既存テキストチャンネルか確認する。
 func (c *Client) ValidateSpoilerChannel(ctx context.Context, channelID string) error {
 	if !c.Configured() {
 		return fmt.Errorf("Discord ネタバレチャンネル設定が未完了")

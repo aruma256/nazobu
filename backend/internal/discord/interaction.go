@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// Discord Interactions の種別。
 // https://docs.discord.com/developers/interactions/receiving-and-responding
 const (
 	InteractionTypePing               = 1
@@ -68,7 +67,6 @@ type InteractionUser struct {
 	ID string `json:"id"`
 }
 
-// StringOption は name の文字列オプションの値を返す。無ければ空文字。
 func (d InteractionData) StringOption(name string) string {
 	for _, option := range d.Options {
 		if option.Name == name {
@@ -104,7 +102,6 @@ type button struct {
 	CustomID string `json:"custom_id"`
 }
 
-// Button は押すと CustomID が Interactions Endpoint に届くボタン。
 type Button struct {
 	Style    int
 	Label    string
@@ -115,7 +112,6 @@ func PongResponse() InteractionResponse {
 	return InteractionResponse{Type: callbackTypePong}
 }
 
-// UpdateMessage はボタンが付いていた元のメッセージを、ボタンごと書き換える応答。
 func UpdateMessage(content string, buttons ...Button) InteractionResponse {
 	return InteractionResponse{Type: callbackTypeUpdateMessage, Data: &interactionResponseData{
 		Content:         content,
@@ -124,7 +120,6 @@ func UpdateMessage(content string, buttons ...Button) InteractionResponse {
 	}}
 }
 
-// EphemeralMessage は操作した本人にだけ見えるメッセージを返す応答。
 func EphemeralMessage(content string, buttons ...Button) InteractionResponse {
 	return InteractionResponse{Type: callbackTypeNewMessage, Data: &interactionResponseData{
 		Content:         content,
@@ -134,7 +129,6 @@ func EphemeralMessage(content string, buttons ...Button) InteractionResponse {
 	}}
 }
 
-// buttonRow はボタンを横 1 列に並べる。ボタンが無ければ空配列を返す。
 func buttonRow(buttons []Button) []actionRow {
 	if len(buttons) == 0 {
 		return []actionRow{}
@@ -148,12 +142,10 @@ func buttonRow(buttons []Button) []actionRow {
 	return []actionRow{row}
 }
 
-// suppressMentions はメンションを名前として表示するだけで、誰にも通知しない指定。
 func suppressMentions() allowedMentions {
 	return allowedMentions{Parse: []string{}, Users: []string{}}
 }
 
-// ParsePublicKey は Developer Portal の Public Key（hex）を解析する。
 func ParsePublicKey(raw string) (ed25519.PublicKey, error) {
 	key, err := hex.DecodeString(strings.TrimSpace(raw))
 	if err != nil {
@@ -175,7 +167,6 @@ func VerifyInteraction(publicKey ed25519.PublicKey, header http.Header, body []b
 	return ed25519.Verify(publicKey, append([]byte(timestamp), body...), signature)
 }
 
-// StringCommand は必須の文字列オプションを 1 つ取るスラッシュコマンドの定義。
 type StringCommand struct {
 	Name              string
 	Description       string
@@ -199,7 +190,6 @@ type commandOptionRequest struct {
 	MaxLength   int    `json:"max_length"`
 }
 
-// RegisterGuildCommand は設定済みサーバーにスラッシュコマンドを登録する。
 // 同名のコマンドは上書きされ、他のコマンドには影響しない。
 func (c *Client) RegisterGuildCommand(ctx context.Context, applicationID string, command StringCommand) error {
 	applicationID = strings.TrimSpace(applicationID)

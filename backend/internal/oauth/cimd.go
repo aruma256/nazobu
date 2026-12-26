@@ -120,7 +120,6 @@ func (s *Server) resolveClientMetadata(ctx context.Context, clientID string) (*C
 	return meta, nil
 }
 
-// redirectURIAllowed は要求された redirect_uri が CIMD の redirect_uris に含まれるかを判定する。
 // 原則は完全一致。例外として、ループバック（http://localhost / http://127.0.0.1）は
 // RFC 8252 7.3 に従い port を無視して比較する（Claude Code はセッションごとに ephemeral port を使う）。
 func redirectURIAllowed(meta *ClientMetadata, requested string) bool {

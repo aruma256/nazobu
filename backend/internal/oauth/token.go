@@ -28,8 +28,6 @@ type tokenError struct {
 	ErrorDescription string `json:"error_description,omitempty"`
 }
 
-// HandleToken は /oauth/token（POST, application/x-www-form-urlencoded）。
-// public client（クライアント認証なし）を前提に authorization_code / refresh_token grant を処理する。
 func (s *Server) HandleToken(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		writeTokenError(w, http.StatusBadRequest, "invalid_request", "フォームの解析に失敗")

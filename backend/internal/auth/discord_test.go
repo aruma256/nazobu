@@ -127,7 +127,6 @@ func TestFetchDiscordUser(t *testing.T) {
 	})
 }
 
-// signTestIDToken は RS256 で署名した ID token を組み立てる。
 func signTestIDToken(t *testing.T, key *rsa.PrivateKey, claims map[string]any) string {
 	t.Helper()
 	enc := func(v any) string {

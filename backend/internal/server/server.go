@@ -28,10 +28,7 @@ import (
 const (
 	externalHTTPTimeout = 15 * time.Second
 
-	// RPC の 1 メッセージの上限（展開後のサイズにも効く）。入力欄をすべて上限まで埋めた
-	// チケット登録（参加者 200 人）でも 20 KiB ほどなので、余裕を見てこの値にしている。
-	maxRPCMessageBytes = 64 << 10
-	// OAuth・MCP・Discord なども含めた、HTTP リクエストボディ（展開前）の上限。
+	maxRPCMessageBytes  = 64 << 10
 	maxRequestBodyBytes = 1 << 20
 )
 
@@ -98,7 +95,6 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 	if cfg.Discord.PublicKey == "" {
 		slog.InfoContext(ctx, "discord interactions disabled", "reason", "not_configured")
 	} else if publicKey, err := discord.ParsePublicKey(cfg.Discord.PublicKey); err != nil {
-		// 設定ミスで web 全体を止めないよう、募集機能だけを無効にする。
 		slog.ErrorContext(ctx, "discord interactions disabled", "reason", "invalid_public_key")
 	} else {
 		mux.Handle("POST /discord/interactions", recruit.NewHandler(dbc, publicKey, discordClient, cfg.Discord.RecruitChannelID))
@@ -140,7 +136,6 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 	}
 }
 
-// registerRPCHandlers は Connect RPC の全サービスを mux に登録する。
 // connect は既定で gzip を受け付け、サイズは無制限。セッションの確認は展開の後（各メソッド内）なので、
 // 上限が無いと未ログインの小さなリクエストでメモリを使い切れてしまう。
 func registerRPCHandlers(
@@ -157,7 +152,6 @@ func registerRPCHandlers(
 	mux.Handle(nazobuv1connect.NewTicketServiceHandler(tickets, readLimit))
 }
 
-// newRootHandler は全経路に共通の処理を mux に被せる。
 // MaxBytesHandler はリクエストを複製して渡すので、内側に置くと mux が書き込む r.Pattern を
 // アクセスログから読めなくなる。必ず withAccessLog の外側に置く。
 func newRootHandler(mux *http.ServeMux) http.Handler {

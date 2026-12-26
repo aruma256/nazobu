@@ -14,7 +14,6 @@ func TestNew(t *testing.T) {
 	if err != nil {
 		t.Fatalf("uuid.Parse(%q): %v", s, err)
 	}
-	// version は 7 オクテット目（u[6]）の上位 4 bit
 	if v := u[6] >> 4; v != 7 {
 		t.Errorf("version = %d, want 7", v)
 	}

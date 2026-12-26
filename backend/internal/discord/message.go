@@ -25,12 +25,10 @@ type messageResponse struct {
 	ID string `json:"id"`
 }
 
-// MessageConfigured は Bot 認証と投稿先チャンネルの設定が揃っているかを返す。
 func (c *Client) MessageConfigured(channelID string) bool {
 	return c != nil && c.botToken != "" && strings.TrimSpace(channelID) != ""
 }
 
-// SendMessage は bot として channelID へ投稿する。実際に通知されるのは mentionUserIDs だけ。
 func (c *Client) SendMessage(ctx context.Context, channelID, content string, mentionUserIDs []string) error {
 	_, err := c.createMessage(ctx, channelID, createMessageRequest{
 		Content: content,
@@ -42,8 +40,6 @@ func (c *Client) SendMessage(ctx context.Context, channelID, content string, men
 	return err
 }
 
-// SendMessageWithButtons は bot としてボタン付きのメッセージを投稿し、メッセージ ID を返す。
-// メンションは名前として表示するだけで、誰にも通知しない。
 func (c *Client) SendMessageWithButtons(ctx context.Context, channelID, content string, buttons ...Button) (string, error) {
 	return c.createMessage(ctx, channelID, createMessageRequest{
 		Content:         content,
@@ -68,7 +64,6 @@ func (c *Client) createMessage(ctx context.Context, channelID string, payload cr
 	return created.ID, nil
 }
 
-// DeleteMessage は bot 自身が投稿したメッセージを削除する。既に無ければ成功として扱う。
 func (c *Client) DeleteMessage(ctx context.Context, channelID, messageID string) error {
 	path := "/channels/" + url.PathEscape(channelID) + "/messages/" + url.PathEscape(messageID)
 	err := c.doJSON(ctx, http.MethodDelete, path, nil, nil)
@@ -78,7 +73,6 @@ func (c *Client) DeleteMessage(ctx context.Context, channelID, messageID string)
 	return err
 }
 
-// MessageURL は設定済みサーバーのメッセージへのリンクを返す。
 func (c *Client) MessageURL(channelID, messageID string) string {
 	return "https://discord.com/channels/" + url.PathEscape(c.guildID) + "/" +
 		url.PathEscape(strings.TrimSpace(channelID)) + "/" + url.PathEscape(messageID)

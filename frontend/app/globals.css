@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* ダークで表示するとき。data-theme は <head> の script と切り替えボタンが付ける */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
@@ -8,11 +7,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/*
- * 使っている色を light-dark(ライト, ダーク) で上書きする。ライトは Tailwind の既定値のまま。
- * ダークでは明暗の役割を反転させるので、white は「カードなどの面」、数字の大きい色は「明るい文字」になる。
- * 塗りボタン（bg-emerald-700 + text-white）も、明るい緑の面に暗い文字へ反転する。
- */
 @theme {
   --color-white: light-dark(#fff, #1b1e21);
 
@@ -53,7 +47,6 @@
   color-scheme: dark;
 }
 
-/* 配色の切り替え。新旧の画面のクロスフェードを、既定 (0.25 秒) よりゆっくりにする */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.5s;

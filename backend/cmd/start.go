@@ -17,7 +17,6 @@ var startCmd = &cobra.Command{
 		cfg := config.Load()
 		if cfg.LogFile != "" {
 			if err := logging.EnableFile(cfg.LogFile); err != nil {
-				// ログの保存に失敗しても、サービスは標準エラーへの出力だけで続ける。
 				slog.ErrorContext(cmd.Context(), "log file disabled", "reason", "cannot_open")
 			}
 		}

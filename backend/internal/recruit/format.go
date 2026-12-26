@@ -9,7 +9,6 @@ import (
 // Discord のメッセージ本文の上限。
 const messageMaxRunes = 2000
 
-// formatCard は募集カードの本文を組み立てる。参加者が多く上限を超える分は人数だけ示す。
 func formatCard(message, createdBy string, participants []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "📣 %s\n募集: %s\n\n参加 %d人", message, mention(createdBy), len(participants))
@@ -18,7 +17,6 @@ func formatCard(message, createdBy string, participants []string) string {
 	}
 	b.WriteString("\n")
 
-	// 省略時の「ほか n人」を足しても上限に収まるよう、余白を残して詰める。
 	const omittedMargin = 20
 	length := utf8.RuneCountInString(b.String())
 	for i, subject := range participants {

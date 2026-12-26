@@ -13,9 +13,6 @@ import (
 
 var errInvalidAccessToken = errors.New("アクセストークンが無効か期限切れ")
 
-// Middleware は MCP エンドポイント用の Bearer 認証。
-// 検証に成功したら auth.User を context に注入して次のハンドラへ渡す。
-// 失敗時は 401 と resource_metadata 付きの WWW-Authenticate を返す。
 func (s *Server) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, ok := bearerToken(r)
@@ -40,7 +37,6 @@ func withGrantedScope(ctx context.Context, scope string) context.Context {
 	return context.WithValue(ctx, grantedScopeContextKey{}, scope)
 }
 
-// HasScope は Bearer 認証済み context の granted scope に scope が含まれるかを返す。
 func HasScope(ctx context.Context, scope string) bool {
 	granted, _ := ctx.Value(grantedScopeContextKey{}).(string)
 	return scopeContains(granted, scope)

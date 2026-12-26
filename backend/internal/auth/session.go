@@ -40,8 +40,6 @@ type UserProfile struct {
 	AvatarURL   string
 }
 
-// RegisterUser は (provider, subject) で識別される IdP identity のユーザーを事前登録する。
-// 登録済みの identity に対しては既存ユーザーを更新せず ErrUserAlreadyRegistered を返す。
 func RegisterUser(ctx context.Context, db *sql.DB, provider, subject string, profile UserProfile) (*User, error) {
 	q := queries.New(db)
 	_, err := q.GetUserIDByIdentity(ctx, queries.GetUserIDByIdentityParams{
@@ -89,10 +87,6 @@ func RegisterUser(ctx context.Context, db *sql.DB, provider, subject string, pro
 	}, nil
 }
 
-// LoginWithIdentity は (provider, subject) で識別される IdP identity に紐づく
-// 既存ユーザーを取得しプロフィールを最新化する。事前登録（RegisterUser）が
-// 行われていない identity に対しては ErrUserNotRegistered を返し、新規ユーザーを
-// 作成しない。
 func LoginWithIdentity(ctx context.Context, db *sql.DB, provider, subject string, profile UserProfile) (*User, error) {
 	avatarURL := nullString(profile.AvatarURL)
 
@@ -122,7 +116,6 @@ func LoginWithIdentity(ctx context.Context, db *sql.DB, provider, subject string
 	}, nil
 }
 
-// CreateSession は session を発行し、cookie に載せる raw token を返す。
 func CreateSession(ctx context.Context, db *sql.DB, userID string) (string, error) {
 	rawToken, err := generateToken()
 	if err != nil {
@@ -139,8 +132,6 @@ func CreateSession(ctx context.Context, db *sql.DB, userID string) (string, erro
 	return rawToken, nil
 }
 
-// LookupSession は raw token から有効な session に紐づく user を引く。
-// 期限切れなら ErrNoSession を返し、当該 session を削除する。
 func LookupSession(ctx context.Context, db *sql.DB, rawToken string) (*User, error) {
 	tokenHash := hashToken(rawToken)
 	q := queries.New(db)

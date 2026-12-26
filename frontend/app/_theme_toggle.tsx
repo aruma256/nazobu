@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 
 import { THEME_COLORS, THEME_STORAGE_KEY, type Theme } from "@/app/_theme";
 
-// いまの配色は <html data-theme> にある
 function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
@@ -20,7 +19,6 @@ function toggleTheme() {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
-    // 保存できなくても、このページの配色は切り替える
   }
   const apply = () => {
     document.documentElement.dataset.theme = next;
@@ -28,7 +26,6 @@ function toggleTheme() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", THEME_COLORS[next]);
   };
-  // 新旧の画面をクロスフェードして、色が時間をかけて移り変わるように見せる
   if ("startViewTransition" in document) {
     document.startViewTransition(apply);
   } else {
@@ -36,7 +33,6 @@ function toggleTheme() {
   }
 }
 
-/** 押すたびにライトとダークを入れ替える。アイコンは切り替わる先の配色を表す */
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme>(subscribe, currentTheme, () => "light");
   return (

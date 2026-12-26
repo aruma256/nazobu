@@ -21,13 +21,13 @@ func TestParseClientIDURL(t *testing.T) {
 
 	invalid := []string{
 		"",
-		"http://example.com/client.json",       // https 以外
-		"https://example.com/client.json#frag", // fragment 付き
-		"https://localhost/client.json",        // ローカルホスト
-		"https://127.0.0.1/client.json",        // ループバック IP
-		"https://192.168.1.10/client.json",     // プライベート IP
-		"https://10.0.0.1/client.json",         // プライベート IP
-		"https://169.254.1.1/client.json",      // リンクローカル
+		"http://example.com/client.json",
+		"https://example.com/client.json#frag",
+		"https://localhost/client.json",
+		"https://127.0.0.1/client.json",
+		"https://192.168.1.10/client.json",
+		"https://10.0.0.1/client.json",
+		"https://169.254.1.1/client.json",
 		"ftp://example.com/client.json",
 	}
 	for _, raw := range invalid {
@@ -158,10 +158,10 @@ func TestRedirectURIAllowed(t *testing.T) {
 	denied := []string{
 		"https://evil.example.com/callback",
 		"https://claude.ai/api/mcp/auth_callback2",
-		"https://claude.ai/api/mcp/auth_callback?extra=1", // 完全一致でない
-		"http://localhost:3118/other",                     // path 不一致
-		"http://192.168.1.5:3118/callback",                // ループバックでない
-		"https://localhost:3118/callback",                 // scheme 不一致（登録は http）
+		"https://claude.ai/api/mcp/auth_callback?extra=1",
+		"http://localhost:3118/other",
+		"http://192.168.1.5:3118/callback",
+		"https://localhost:3118/callback",
 	}
 	for _, uri := range denied {
 		if redirectURIAllowed(meta, uri) {

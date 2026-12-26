@@ -20,7 +20,6 @@ const (
 	ProviderDiscord = "discord"
 )
 
-// NewDiscordProvider は OIDC discovery で Discord の provider 情報を取得する。
 // client は discovery と、以降の JWKS 取得の両方に使われる。
 func NewDiscordProvider(ctx context.Context, client *http.Client) (*oidc.Provider, error) {
 	return oidc.NewProvider(oidc.ClientContext(ctx, client), discordIssuer)
@@ -40,8 +39,6 @@ func DiscordIDTokenVerifier(provider *oidc.Provider, clientID string) *oidc.IDTo
 	return provider.Verifier(&oidc.Config{ClientID: clientID})
 }
 
-// VerifyDiscordUser は token 応答の ID token を検証したうえで /users/@me を取得し、
-// 両者の subject が一致することを確認する。
 func VerifyDiscordUser(ctx context.Context, client *http.Client, verifier *oidc.IDTokenVerifier, token *oauth2.Token) (*DiscordUser, error) {
 	rawIDToken, ok := token.Extra("id_token").(string)
 	if !ok || rawIDToken == "" {

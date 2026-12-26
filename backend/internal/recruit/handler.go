@@ -1,4 +1,3 @@
-// Package recruit は Discord の /joinus コマンドと「参加」ボタンを処理する。
 package recruit
 
 import (
@@ -27,8 +26,7 @@ const (
 	messageOptionName     = "メッセージ"
 	messageOptionMaxRunes = 500
 
-	joinCustomIDPrefix = "recruit:join:"
-	// 削除は誤操作で参加者の一覧ごと失わないよう、確認を挟んで 2 段階にする。
+	joinCustomIDPrefix          = "recruit:join:"
 	deleteCustomIDPrefix        = "recruit:delete:"
 	confirmDeleteCustomIDPrefix = "recruit:delete-ok:"
 
@@ -41,7 +39,6 @@ const (
 	notOwnerMessage = "削除できるのは募集した人だけです。"
 )
 
-// Command は Discord に登録する /joinus の定義。
 var Command = discord.StringCommand{
 	Name:              commandName,
 	Description:       "一緒に行く人を募集する",
@@ -71,7 +68,6 @@ type Handler struct {
 	channelID string
 }
 
-// NewHandler は募集カードを channelID に投稿するハンドラを作る。
 func NewHandler(db *sql.DB, publicKey ed25519.PublicKey, poster poster, channelID string) *Handler {
 	return &Handler{db: db, q: queries.New(db), publicKey: publicKey, poster: poster, channelID: channelID}
 }
@@ -155,8 +151,6 @@ func (h *Handler) create(ctx context.Context, subject, rawMessage string) discor
 	return discord.EphemeralMessage("募集を投稿しました: " + h.poster.MessageURL(h.channelID, messageID))
 }
 
-// createAndPost は募集を保存し、専用チャンネルにカードを投稿する。
-// 投稿に失敗した募集を残さないよう、投稿できてから commit する。
 func (h *Handler) createAndPost(ctx context.Context, recruitmentID, subject, message string) (string, error) {
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -195,8 +189,6 @@ func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) dis
 	)
 }
 
-// toggleParticipant は未参加なら参加、参加済みなら取り消しにして、変更後の参加者を参加順で返す。
-// 同時に押されても一覧が欠けないよう、募集の行ロックで直列化する。
 func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject string) (queries.GetRecruitmentForUpdateRow, []string, error) {
 	var none queries.GetRecruitmentForUpdateRow
 	tx, err := h.db.BeginTx(ctx, nil)
@@ -244,7 +236,6 @@ func cardButtons(recruitmentID string) []discord.Button {
 	}
 }
 
-// askDelete は募集した本人にだけ見える削除の確認を出す。
 // 確認側のボタンからは元のカードが分からないため、カードの場所を custom_id に載せる。
 func (h *Handler) askDelete(ctx context.Context, recruitmentID, subject, channelID, messageID string) discord.InteractionResponse {
 	createdBy, err := h.q.GetRecruitmentCreatedBySubject(ctx, recruitmentID)
@@ -279,7 +270,6 @@ func (h *Handler) delete(ctx context.Context, recruitmentID, subject, channelID,
 	return discord.UpdateMessage("募集を削除しました。")
 }
 
-// deleteWithCard は募集と参加者を消し、カードも消えてから commit する。
 func (h *Handler) deleteWithCard(ctx context.Context, recruitmentID, subject, channelID, messageID string) error {
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {

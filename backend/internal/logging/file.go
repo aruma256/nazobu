@@ -13,11 +13,9 @@ import (
 const (
 	fileMaxSizeMB  = 50
 	fileMaxAgeDays = 90
-	// 大量アクセスでディスクを使い切らないための上限。日次の 90 個より十分大きくしておく。
 	fileMaxBackups = 200
 )
 
-// EnableFile は、既定の slog の出力を標準エラーに加えて path にも書くようにする。
 // lumberjack は複数プロセスからの書き込みに対応しないため、サーバプロセスだけで呼ぶこと。
 func EnableFile(path string) error {
 	// lumberjack は初回の書き込みまでファイルを開かず、slog は書き込みエラーを捨てる。
@@ -50,7 +48,6 @@ func newRotatingFile(path string) *lumberjack.Logger {
 	}
 }
 
-// rotateDaily は毎日 0 時（UTC）にファイルを切り替える。
 // lumberjack 自身はサイズ超過でしか切り替えず、アクセスが少ないと古い行が消えないため。
 func rotateDaily(file *lumberjack.Logger) {
 	for {

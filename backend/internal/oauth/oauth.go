@@ -51,7 +51,6 @@ func NewServer(db *sql.DB, httpClient *http.Client, baseURL string, cookieSecure
 	return s
 }
 
-// ResourceURL は MCP エンドポイントの公開 URL（RFC 8707 の resource 識別子）。
 func (s *Server) ResourceURL() string {
 	return s.baseURL + mcpPath
 }

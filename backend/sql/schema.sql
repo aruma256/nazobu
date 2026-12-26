@@ -119,8 +119,6 @@ CREATE TABLE ticket_participants (
   CONSTRAINT fk_ticket_participants_user_id   FOREIGN KEY (user_id)   REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Discord の /joinus で作った募集。謎部に未登録のサーバーメンバーも募集・参加できるよう、
--- users ではなく Discord ユーザー ID を直接持つ（登録済みなら user_identities.subject と突き合わせられる）。
 CREATE TABLE recruitments (
   id                  CHAR(36)     NOT NULL,
   message             VARCHAR(500) NOT NULL, -- @renamed from=title

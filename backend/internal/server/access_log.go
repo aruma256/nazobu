@@ -41,7 +41,6 @@ func withAccessLog(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP は Cloudflare が付ける接続元 IP を返す。
 // 本番の入口は Cloudflare Tunnel だけなので、クライアントはこのヘッダーを偽装できない。
 // RemoteAddr は常に frontend コンテナになるため使わない。
 func clientIP(h http.Header) (string, bool) {

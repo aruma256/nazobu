@@ -110,7 +110,6 @@ func TestAccessLogClientIP(t *testing.T) {
 	}
 }
 
-// Bearer 認証（MCP）はミドルウェアが WithUser で注入する。
 func TestAccessLogUserIDFromInjectedUser(t *testing.T) {
 	var output bytes.Buffer
 	old := slog.Default()
@@ -148,7 +147,6 @@ func TestIntegrationAccessLogUserID(t *testing.T) {
 	req := connect.NewRequest(&nazobuv1.GetMeRequest{})
 	setSessionCookie(t, db, req, userID)
 	_, err := nazobuv1connect.NewUserServiceClient(ts.Client(), ts.URL).GetMe(context.Background(), req)
-	// ログはレスポンス送信後に書かれるので、サーバの完了を待ってから読む。
 	ts.Close()
 	if err != nil {
 		t.Fatal(err)
