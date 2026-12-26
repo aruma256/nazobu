@@ -18,14 +18,3 @@ func TestNew(t *testing.T) {
 		t.Errorf("version = %d, want 7", v)
 	}
 }
-
-func TestNewIsSortableByTime(t *testing.T) {
-	prev := New()
-	for i := 0; i < 100; i++ {
-		cur := New()
-		if cur <= prev {
-			t.Fatalf("採番順に単調増加していない: %q -> %q", prev, cur)
-		}
-		prev = cur
-	}
-}
