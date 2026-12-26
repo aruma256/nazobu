@@ -114,6 +114,7 @@ func LoginWithIdentity(ctx context.Context, db *sql.DB, provider, subject string
 	}); err != nil {
 		return nil, err
 	}
+	recordUserID(ctx, existingUserID)
 	return &User{
 		ID:          existingUserID,
 		DisplayName: profile.DisplayName,
@@ -154,6 +155,7 @@ func LookupSession(ctx context.Context, db *sql.DB, rawToken string) (*User, err
 		_ = q.DeleteSessionByTokenHash(ctx, tokenHash)
 		return nil, ErrNoSession
 	}
+	recordUserID(ctx, row.ID)
 	return &User{
 		ID:          row.ID,
 		DisplayName: row.DisplayName,

@@ -3,7 +3,11 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
+
+	"github.com/aruma256/nazobu/backend/internal/auth"
+	"github.com/aruma256/nazobu/backend/internal/logging"
 )
 
 func withAccessLog(next http.Handler) http.Handler {
@@ -14,6 +18,8 @@ func withAccessLog(next http.Handler) http.Handler {
 		}
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		ctx, userID := auth.WithUserIDRecorder(r.Context())
+		r = r.WithContext(ctx)
 		next.ServeHTTP(rec, r)
 
 		attrs := []any{
@@ -25,8 +31,26 @@ func withAccessLog(next http.Handler) http.Handler {
 		if r.Pattern != "" && rec.status != http.StatusNotFound {
 			attrs = append(attrs, "path", r.URL.Path)
 		}
+		if id := userID(); id != "" {
+			attrs = append(attrs, logging.ID("user_id", id))
+		}
+		if ip, ok := clientIP(r.Header); ok {
+			attrs = append(attrs, "client_ip", ip)
+		}
 		slog.InfoContext(r.Context(), "http request", attrs...)
 	})
+}
+
+// clientIP は Cloudflare が付ける接続元 IP を返す。
+// 本番の入口は Cloudflare Tunnel だけなので、クライアントはこのヘッダーを偽装できない。
+// RemoteAddr は常に frontend コンテナになるため使わない。
+func clientIP(h http.Header) (string, bool) {
+	addr, err := netip.ParseAddr(h.Get("CF-Connecting-IP"))
+	if err != nil {
+		return "", false
+	}
+	// zone には任意の文字列が入り得るので落とす。
+	return addr.WithZone("").String(), true
 }
 
 type statusRecorder struct {
