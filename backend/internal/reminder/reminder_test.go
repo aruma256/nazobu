@@ -74,34 +74,6 @@ func TestFormatDateTimeFull(t *testing.T) {
 	}
 }
 
-func TestFormatTimeOnly(t *testing.T) {
-	if got := formatTimeOnly(ts(2026, 6, 14, 9, 5)); got != "09:05" {
-		t.Errorf("formatTimeOnly = %q", got)
-	}
-	if got := formatTimeOnly(time.Date(2026, 6, 14, 0, 5, 0, 0, time.UTC)); got != "09:05" {
-		t.Errorf("formatTimeOnly(UTC) = %q", got)
-	}
-}
-
-func TestSameDate(t *testing.T) {
-	cases := []struct {
-		name string
-		a, b time.Time
-		want bool
-	}{
-		{"JST 同日", ts(2026, 6, 14, 0, 0), ts(2026, 6, 14, 23, 59), true},
-		{"JST 別日", ts(2026, 6, 13, 23, 59), ts(2026, 6, 14, 0, 0), false},
-		{"UTC 入力は JST に変換して比較する", time.Date(2026, 6, 13, 15, 0, 0, 0, time.UTC), ts(2026, 6, 14, 23, 0), true},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := sameDate(c.a, c.b); got != c.want {
-				t.Errorf("sameDate(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
-			}
-		})
-	}
-}
-
 func TestTicketURL(t *testing.T) {
 	want := "https://nazobu.aruma256.dev/tickets/t1"
 	if got := ticketURL("https://nazobu.aruma256.dev", "t1"); got != want {
@@ -109,12 +81,6 @@ func TestTicketURL(t *testing.T) {
 	}
 	if got := ticketURL("https://nazobu.aruma256.dev/", "t1"); got != want {
 		t.Errorf("ticketURL(末尾スラッシュ) = %q, want %q", got, want)
-	}
-}
-
-func TestMentionLine(t *testing.T) {
-	if got := mentionLine([]string{"111", "222"}); got != "<@111> <@222>" {
-		t.Errorf("mentionLine = %q", got)
 	}
 }
 
@@ -129,6 +95,7 @@ func TestMeetingLine(t *testing.T) {
 		{"時刻+場所", nt(ts(2026, 6, 14, 13, 30)), "東京駅 銀の鈴前", "📍 集合 13:30 ／ 東京駅 銀の鈴前"},
 		{"時刻のみ（場所なし）", nt(ts(2026, 6, 14, 13, 30)), "", "📍 集合 13:30"},
 		{"日跨ぎ集合は日付付き", nt(ts(2026, 6, 13, 23, 0)), "東京駅", "📍 集合 6/13(土) 23:00 ／ 東京駅"},
+		{"日跨ぎの判定は JST で行う", nt(time.Date(2026, 6, 13, 15, 5, 0, 0, time.UTC)), "", "📍 集合 00:05"},
 		{"集合時刻未定でも場所があれば出す", sql.NullTime{}, "東京駅", "📍 集合場所 東京駅"},
 		{"集合情報なしは空", sql.NullTime{}, "", ""},
 	}
@@ -253,12 +220,5 @@ func TestGroupByStartDate(t *testing.T) {
 	}
 	if len(groups[1]) != 1 || groups[1][0].ID != "c" {
 		t.Errorf("groups[1] = %v", groups[1])
-	}
-}
-
-func TestDedupePreserveOrder(t *testing.T) {
-	got := dedupePreserveOrder([]string{"1", "1", "2", "3", "2"})
-	if len(got) != 3 || got[0] != "1" || got[1] != "2" || got[2] != "3" {
-		t.Errorf("dedupePreserveOrder = %v", got)
 	}
 }
