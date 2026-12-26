@@ -1,14 +1,14 @@
 package server
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"log/slog"
+	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -20,10 +20,7 @@ import (
 )
 
 func TestAccessLog(t *testing.T) {
-	var output bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	output := captureLogs(t)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {})
@@ -42,11 +39,7 @@ func TestAccessLog(t *testing.T) {
 		if output.Len() == 0 {
 			return nil
 		}
-		var record map[string]any
-		if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-			t.Fatalf("invalid log: %v", err)
-		}
-		return record
+		return decodeLog(t, output)
 	}
 
 	if record := serve("/healthz"); record != nil {
@@ -85,10 +78,7 @@ func TestAccessLogClientIP(t *testing.T) {
 		{"IP でない値", "secret", nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			var output bytes.Buffer
-			old := slog.Default()
-			slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-			t.Cleanup(func() { slog.SetDefault(old) })
+			output := captureLogs(t)
 
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
 			if tt.header != "" {
@@ -96,10 +86,7 @@ func TestAccessLogClientIP(t *testing.T) {
 			}
 			withAccessLog(http.NewServeMux()).ServeHTTP(httptest.NewRecorder(), req)
 
-			var record map[string]any
-			if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-				t.Fatal(err)
-			}
+			record := decodeLog(t, output)
 			if record["client_ip"] != tt.want {
 				t.Errorf("client_ip = %v, want %v", record["client_ip"], tt.want)
 			}
@@ -110,11 +97,38 @@ func TestAccessLogClientIP(t *testing.T) {
 	}
 }
 
+func TestAccessLogPreservesStreaming(t *testing.T) {
+	output := captureLogs(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/mcp", func(w http.ResponseWriter, _ *http.Request) {
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(time.Minute)); err != nil {
+			t.Errorf("元の ResponseWriter に辿り着けない: %v", err)
+		}
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			t.Error("http.Flusher として使えない")
+			return
+		}
+		flusher.Flush()
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	ts := httptest.NewUnstartedServer(newRootHandler(mux))
+	ts.Config.ErrorLog = log.New(io.Discard, "", 0)
+	ts.Start()
+	res, err := ts.Client().Get(ts.URL + "/mcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	ts.Close()
+
+	if got := decodeLog(t, output)["status"]; res.StatusCode != http.StatusOK || got != float64(http.StatusOK) {
+		t.Errorf("status = %d, ログの status = %v, want 送信済みの 200", res.StatusCode, got)
+	}
+}
+
 func TestAccessLogUserIDFromInjectedUser(t *testing.T) {
-	var output bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	output := captureLogs(t)
 
 	userID := id.New()
 	mux := http.NewServeMux()
@@ -123,10 +137,7 @@ func TestAccessLogUserIDFromInjectedUser(t *testing.T) {
 	})
 	newRootHandler(mux).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/mcp", nil))
 
-	var record map[string]any
-	if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-		t.Fatal(err)
-	}
+	record := decodeLog(t, output)
 	if record["user_id"] != userID || record["route"] != "/mcp" {
 		t.Fatalf("unexpected record: %v", record)
 	}
@@ -138,10 +149,7 @@ func TestIntegrationAccessLogUserID(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.Handle(nazobuv1connect.NewUserServiceHandler(newUserService(db)))
 
-	var output bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	output := captureLogs(t)
 
 	ts := httptest.NewServer(newRootHandler(mux))
 	req := connect.NewRequest(&nazobuv1.GetMeRequest{})
@@ -152,10 +160,7 @@ func TestIntegrationAccessLogUserID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var record map[string]any
-	if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-		t.Fatal(err)
-	}
+	record := decodeLog(t, output)
 	if record["user_id"] != userID {
 		t.Fatalf("user_id = %v, want %s", record["user_id"], userID)
 	}

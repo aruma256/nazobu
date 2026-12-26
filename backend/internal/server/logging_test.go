@@ -1,25 +1,19 @@
 package server
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"log/slog"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
+
 	"github.com/aruma256/nazobu/backend/internal/auth"
-	nazobuv1 "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1"
 	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
 
 func TestRPCFailureLogPrivacy(t *testing.T) {
-	var output bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	output := captureLogs(t)
 	for _, code := range []connect.Code{connect.CodeInternal, connect.CodeUnavailable, connect.CodeDeadlineExceeded} {
 		output.Reset()
 		var err error = connect.NewError(code, errors.New("alice@example.com token=secret https://example.com/private"))
@@ -27,10 +21,7 @@ func TestRPCFailureLogPrivacy(t *testing.T) {
 		if strings.Contains(output.String(), "alice") || strings.Contains(output.String(), "secret") || strings.Contains(output.String(), "example.com") {
 			t.Fatal("error text leaked")
 		}
-		var record map[string]any
-		if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-			t.Fatal(err)
-		}
+		record := decodeLog(t, output)
 		if record["operation"] != "CreateEvent" || record["code"] != code.String() || record["level"] != "ERROR" {
 			t.Fatalf("unexpected record: %v", record)
 		}
@@ -46,38 +37,30 @@ func TestRPCFailureLogPrivacy(t *testing.T) {
 
 func TestIntegrationMutationLogs(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	adminID := createTestUser(t, db, "private-display-name", auth.RoleAdmin)
-	eventID := createTestEvent(t, db, "private-event-title")
+	userID := createTestUser(t, db, "private-display-name", auth.RoleMember)
 	svc := newTicketService(db)
-	req := connect.NewRequest(&nazobuv1.CreateTicketRequest{
-		EventId: eventID, StartAt: "2026-10-01T14:00:00+09:00",
-		MaxParticipants: 1, MeetingPlace: "private-meeting-place",
-		ParticipantUserIds: []string{adminID},
-	})
-	setSessionCookie(t, db, req, adminID)
-	var output bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	msg := validCreateTicketRequest(createTestEvent(t, db, "private-event-title"), userID)
+	msg.MeetingPlace = "private-meeting-place"
+	req := connect.NewRequest(msg)
+	setSessionCookie(t, db, req, userID)
+	sessionToken := sessionTokenFromHeader(req.Header())
+	output := captureLogs(t)
+
 	res, err := svc.CreateTicket(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var record map[string]any
-	if err := json.Unmarshal(output.Bytes(), &record); err != nil {
-		t.Fatal(err)
-	}
-	if record["msg"] != "ticket created" || record["ticket_id"] != res.Msg.Ticket.Id || record["actor_user_id"] != adminID {
+	record := decodeLog(t, output)
+	if record["msg"] != "ticket created" || record["ticket_id"] != res.Msg.Ticket.Id || record["actor_user_id"] != userID {
 		t.Fatalf("unexpected log: %v", record)
 	}
-	for _, forbidden := range []string{"private-", req.Header().Get("Cookie")} {
-		if strings.Contains(output.String(), forbidden) {
-			t.Fatal("private data leaked")
-		}
+	if sessionToken == "" || strings.Contains(output.String(), "private-") || strings.Contains(output.String(), sessionToken) {
+		t.Fatal("private data leaked")
 	}
+
 	output.Reset()
-	req.Msg.MaxParticipants = 0
-	if _, err := svc.CreateTicket(context.Background(), req); err == nil {
+	msg.MaxParticipants = 0
+	if _, err := call(t, db, userID, svc.CreateTicket, msg); err == nil {
 		t.Fatal("expected validation error")
 	}
 	if output.Len() != 0 {

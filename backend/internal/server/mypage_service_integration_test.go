@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"testing"
 	"time"
 
@@ -14,138 +15,146 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
 
-func mustCreateTicket(t *testing.T, db *sql.DB, adminID, eventID, startAt string, participantIDs []string) string {
-	t.Helper()
-	svc := newTicketService(db)
-	req := connect.NewRequest(&nazobuv1.CreateTicketRequest{
-		EventId:            eventID,
-		StartAt:            startAt,
-		PricePerPerson:     1000,
-		MaxParticipants:    int32(len(participantIDs)),
-		ParticipantUserIds: participantIDs,
-	})
-	setSessionCookie(t, db, req, adminID)
-	res, err := svc.CreateTicket(context.Background(), req)
-	if err != nil {
-		t.Fatalf("CreateTicket(%s) に失敗: %v", startAt, err)
-	}
-	return res.Msg.Ticket.Id
+func newMyPageServiceAt(db *sql.DB, now time.Time) *myPageService {
+	return &myPageService{db: db, q: queries.New(db), now: func() time.Time { return now }}
 }
 
 func ticketIDs(tickets []*nazobuv1.Ticket) []string {
 	ids := make([]string, 0, len(tickets))
-	for _, tk := range tickets {
-		ids = append(ids, tk.Id)
+	for _, ticket := range tickets {
+		ids = append(ids, ticket.Id)
 	}
 	return ids
 }
 
-func equalIDs(got, want []string) bool {
-	if len(got) != len(want) {
-		return false
+func markSettled(t *testing.T, db *sql.DB, ticketID, userID string) {
+	t.Helper()
+	if err := queries.New(db).MarkTicketParticipantSettled(context.Background(), queries.MarkTicketParticipantSettledParams{TicketID: ticketID, UserID: userID}); err != nil {
+		t.Fatal(err)
 	}
-	for i := range got {
-		if got[i] != want[i] {
-			return false
-		}
-	}
-	return true
 }
 
-func TestIntegrationMyPageAndSettlement(t *testing.T) {
+func TestIntegrationUnsettledLists(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	ctx := context.Background()
+	mypage := newMyPageServiceAt(db, time.Date(2026, 7, 15, 12, 0, 0, 0, jst))
+	payer := createTestUser(t, db, "payer", auth.RoleMember)
+	member := createTestUser(t, db, "member", auth.RoleMember)
+	other := createTestUser(t, db, "other", auth.RoleMember)
+	event := createTestEvent(t, db, "公演")
 
-	now := time.Date(2026, 7, 15, 12, 0, 0, 0, jst)
-	mypage := &myPageService{db: db, q: queries.New(db), now: func() time.Time { return now }}
+	justStarted := createTestTicket(t, db, event, payer, "2026-07-15T12:00:00+09:00", payer, member)
+	past := createTestTicket(t, db, event, payer, "2026-07-10T14:00:00+09:00", payer, member, other)
+	createTestTicket(t, db, event, payer, "2026-07-15T12:00:01+09:00", payer, member)
+	createTestTicket(t, db, event, payer, "2026-07-09T14:00:00+09:00", payer)
 
-	adminID := createTestUser(t, db, "admin-user", auth.RoleAdmin)
-	memberID := createTestUser(t, db, "member-user", auth.RoleMember)
-	eventID := createTestEvent(t, db, "テスト公演")
-
-	pastID := mustCreateTicket(t, db, adminID, eventID, "2026-07-10T14:00:00+09:00", []string{adminID, memberID})
-	futureID := mustCreateTicket(t, db, adminID, eventID, "2026-07-20T14:00:00+09:00", []string{adminID, memberID})
-	_ = mustCreateTicket(t, db, adminID, eventID, "2026-07-15T09:00:00+09:00", []string{adminID})
-	todayOngoingID := mustCreateTicket(t, db, adminID, eventID, "2026-07-15T10:30:00+09:00", []string{adminID})
-
-	assertUnsettled := func(t *testing.T, want []string) {
+	assertLists := func(t *testing.T, userID string, wantUnsettled, wantReceivables []string) {
 		t.Helper()
-		req := connect.NewRequest(&nazobuv1.ListMyUnsettledTicketsRequest{})
-		setSessionCookie(t, db, req, memberID)
-		res, err := mypage.ListMyUnsettledTickets(ctx, req)
-		if err != nil {
-			t.Fatalf("ListMyUnsettledTickets に失敗: %v", err)
+		unsettled := mustCall(t, db, userID, mypage.ListMyUnsettledTickets, &nazobuv1.ListMyUnsettledTicketsRequest{}).Tickets
+		if got := ticketIDs(unsettled); !slices.Equal(got, wantUnsettled) {
+			t.Errorf("未精算 = %v, want %v", got, wantUnsettled)
 		}
-		if got := ticketIDs(res.Msg.Tickets); !equalIDs(got, want) {
-			t.Errorf("未精算 = %v, want %v", got, want)
-		}
-	}
-	assertReceivables := func(t *testing.T, want []string) {
-		t.Helper()
-		req := connect.NewRequest(&nazobuv1.ListMyUnsettledReceivablesRequest{})
-		setSessionCookie(t, db, req, adminID)
-		res, err := mypage.ListMyUnsettledReceivables(ctx, req)
-		if err != nil {
-			t.Fatalf("ListMyUnsettledReceivables に失敗: %v", err)
-		}
-		if got := ticketIDs(res.Msg.Tickets); !equalIDs(got, want) {
-			t.Errorf("未回収 = %v, want %v", got, want)
+		receivables := mustCall(t, db, userID, mypage.ListMyUnsettledReceivables, &nazobuv1.ListMyUnsettledReceivablesRequest{}).Tickets
+		if got := ticketIDs(receivables); !slices.Equal(got, wantReceivables) {
+			t.Errorf("未回収 = %v, want %v", got, wantReceivables)
 		}
 	}
 
-	assertUnsettled(t, []string{pastID})
-	assertReceivables(t, []string{pastID})
+	assertLists(t, payer, nil, []string{past, justStarted})
+	assertLists(t, member, []string{past, justStarted}, nil)
+	assertLists(t, other, []string{past}, nil)
 
-	upcomingReq := connect.NewRequest(&nazobuv1.ListMyUpcomingTicketsRequest{})
-	setSessionCookie(t, db, upcomingReq, adminID)
-	upcomingRes, err := mypage.ListMyUpcomingTickets(ctx, upcomingReq)
-	if err != nil {
-		t.Fatalf("ListMyUpcomingTickets に失敗: %v", err)
-	}
-	if got := ticketIDs(upcomingRes.Msg.Tickets); !equalIDs(got, []string{todayOngoingID, futureID}) {
-		t.Errorf("今後の予定 = %v, want %v", got, []string{todayOngoingID, futureID})
+	unsettled := mustCall(t, db, other, mypage.ListMyUnsettledTickets, &nazobuv1.ListMyUnsettledTicketsRequest{}).Tickets
+	if got := unsettled[0].ParticipantNames; !slices.Equal(got, []string{"payer", "member", "other"}) {
+		t.Errorf("participant_names = %v", got)
 	}
 
-	assertMonthly := func(t *testing.T, wantSettled bool) {
-		t.Helper()
-		req := connect.NewRequest(&nazobuv1.ListMonthlyTicketsRequest{Year: 2026, Month: 7})
-		setSessionCookie(t, db, req, memberID)
-		res, err := mypage.ListMonthlyTickets(ctx, req)
-		if err != nil {
-			t.Fatalf("ListMonthlyTickets に失敗: %v", err)
-		}
-		if len(res.Msg.Monthly) != 1 || res.Msg.Monthly[0].TicketId != pastID {
-			t.Fatalf("月次履歴 = %+v, want past のみ", res.Msg.Monthly)
-		}
-		if res.Msg.Monthly[0].Settled != wantSettled {
-			t.Errorf("Settled = %v, want %v", res.Msg.Monthly[0].Settled, wantSettled)
-		}
-	}
-	assertMonthly(t, false)
+	markSettled(t, db, past, member)
+	assertLists(t, member, []string{justStarted}, nil)
+	assertLists(t, payer, nil, []string{past, justStarted})
+	markSettled(t, db, past, other)
+	assertLists(t, other, nil, nil)
+	assertLists(t, payer, nil, []string{justStarted})
+}
 
-	ticketSvc := newTicketService(db)
-	settleReq := connect.NewRequest(&nazobuv1.UpdateTicketParticipantSettlementRequest{
-		TicketId: pastID,
-		UserId:   memberID,
-		Settled:  true,
-	})
-	setSessionCookie(t, db, settleReq, adminID)
-	if _, err := ticketSvc.UpdateTicketParticipantSettlement(ctx, settleReq); err != nil {
-		t.Fatalf("UpdateTicketParticipantSettlement に失敗: %v", err)
-	}
-	assertUnsettled(t, []string{})
-	assertReceivables(t, []string{})
-	assertMonthly(t, true)
+func TestIntegrationListMyUpcomingTickets(t *testing.T) {
+	db := testdb.OpenTruncated(t)
+	member := createTestUser(t, db, "member", auth.RoleMember)
+	other := createTestUser(t, db, "other", auth.RoleMember)
+	twoHourEvent := createTestEvent(t, db, "公演")
 
-	unsettleReq := connect.NewRequest(&nazobuv1.UpdateTicketParticipantSettlementRequest{
-		TicketId: pastID,
-		UserId:   memberID,
-		Settled:  false,
-	})
-	setSessionCookie(t, db, unsettleReq, adminID)
-	if _, err := ticketSvc.UpdateTicketParticipantSettlement(ctx, unsettleReq); err != nil {
-		t.Fatalf("精算解除に失敗: %v", err)
+	future := createTestTicket(t, db, twoHourEvent, other, "2026-07-20T14:00:00+09:00", member)
+	endingNow := createTestTicket(t, db, twoHourEvent, member, "2026-07-15T10:00:00+09:00", member)
+	endedJustBefore := createTestTicket(t, db, twoHourEvent, member, "2026-07-15T09:59:59+09:00", member)
+	createTestTicket(t, db, twoHourEvent, member, "2026-07-21T14:00:00+09:00", other)
+	createTestTicket(t, db, twoHourEvent, member, "2026-07-14T23:30:00+09:00", member)
+
+	for _, tt := range []struct {
+		name string
+		now  time.Time
+		want []string
+	}{
+		{"終了予定時刻までは表示し、他人だけのチケットは含めない", time.Date(2026, 7, 15, 12, 0, 0, 0, jst), []string{endingNow, future}},
+		{"日付が変わったら前日開演の公演は所要時間内でも含めない", time.Date(2026, 7, 15, 0, 10, 0, 0, jst), []string{endedJustBefore, endingNow, future}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			res := mustCall(t, db, member, newMyPageServiceAt(db, tt.now).ListMyUpcomingTickets, &nazobuv1.ListMyUpcomingTicketsRequest{})
+			if got := ticketIDs(res.Tickets); !slices.Equal(got, tt.want) {
+				t.Errorf("今後の予定 = %v, want %v", got, tt.want)
+			}
+		})
 	}
-	assertUnsettled(t, []string{pastID})
-	assertMonthly(t, false)
+}
+
+func TestIntegrationListMonthlyTickets(t *testing.T) {
+	db := testdb.OpenTruncated(t)
+	mypage := newMyPageServiceAt(db, time.Date(2026, 7, 15, 12, 0, 0, 0, jst))
+	payer := createTestUser(t, db, "payer", auth.RoleMember)
+	member := createTestUser(t, db, "member", auth.RoleMember)
+	event := createTestEvent(t, db, "公演")
+
+	mayEnd := createTestTicket(t, db, event, payer, "2026-05-31T23:59:59+09:00", member)
+	juneStart := createTestTicket(t, db, event, payer, "2026-06-01T00:00:00+09:00", member)
+	juneEnd := createTestTicket(t, db, event, member, "2026-06-30T23:59:59+09:00", member)
+	julyStart := createTestTicket(t, db, event, payer, "2026-07-01T00:00:00+09:00", member)
+	yesterday := createTestTicket(t, db, event, payer, "2026-07-14T23:59:59+09:00", member)
+	createTestTicket(t, db, event, payer, "2026-07-15T00:00:00+09:00", member)
+	createTestTicket(t, db, event, payer, "2026-06-10T00:00:00+09:00", payer)
+	markSettled(t, db, julyStart, member)
+
+	type entry struct {
+		id      string
+		settled bool
+	}
+	for _, tt := range []struct {
+		name                string
+		year, month         int32
+		wantYear, wantMonth int32
+		want                []entry
+	}{
+		{"年月を省略すると先月", 0, 0, 2026, 6, []entry{{juneStart, false}, {juneEnd, true}}},
+		{"過去の月", 2026, 5, 2026, 5, []entry{{mayEnd, false}}},
+		{"今月は昨日まで", 2026, 7, 2026, 7, []entry{{julyStart, true}, {yesterday, false}}},
+		{"未来の月は空", 2026, 8, 2026, 8, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			res := mustCall(t, db, member, mypage.ListMonthlyTickets, &nazobuv1.ListMonthlyTicketsRequest{Year: tt.year, Month: tt.month})
+			if res.Year != tt.wantYear || res.Month != tt.wantMonth {
+				t.Errorf("年月 = %d-%d, want %d-%d", res.Year, res.Month, tt.wantYear, tt.wantMonth)
+			}
+			var got []entry
+			for _, ticket := range res.Monthly {
+				got = append(got, entry{ticket.TicketId, ticket.Settled})
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("履歴 = %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	for _, msg := range []*nazobuv1.ListMonthlyTicketsRequest{
+		{Year: 2026, Month: 0}, {Year: 2026, Month: 13}, {Year: 0, Month: 7}, {Year: -1, Month: 7},
+	} {
+		_, err := call(t, db, member, mypage.ListMonthlyTickets, msg)
+		assertConnectCode(t, err, connect.CodeInvalidArgument)
+	}
 }

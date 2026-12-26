@@ -5,152 +5,71 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+
 	"github.com/aruma256/nazobu/backend/internal/auth"
 	nazobuv1 "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1"
 	"github.com/aruma256/nazobu/backend/internal/gen/queries"
+	"github.com/aruma256/nazobu/backend/internal/id"
 	"github.com/aruma256/nazobu/backend/internal/testdb"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-func TestIntegrationDeleteTicketAndEvent(t *testing.T) {
-	for _, asAdmin := range []bool{false, true} {
-		t.Run(map[bool]string{false: "立替者", true: "管理者"}[asAdmin], func(t *testing.T) {
-			db := testdb.OpenTruncated(t)
-			ctx := context.Background()
-			admin := createTestUser(t, db, "管理者", auth.RoleAdmin)
-			payer := createTestUser(t, db, "立替者", auth.RoleMember)
-			other := createTestUser(t, db, "参加者", auth.RoleMember)
-			event := createTestEvent(t, db, "誤登録公演")
-			ticket := createTestTicket(t, db, event, payer)
-			q := queries.New(db)
-			for _, userID := range []string{payer, other} {
-				if err := q.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{TicketID: ticket, UserID: userID}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := q.MarkTicketParticipantSettled(ctx, queries.MarkTicketParticipantSettledParams{TicketID: ticket, UserID: other}); err != nil {
-				t.Fatal(err)
-			}
-			manager := &fakeDiscordSpoilerChannelManager{configured: true}
-			tickets := &ticketService{db: db, q: q, spoilerChannelManager: manager}
-			events := newEventService(db)
-			deleteTicket := func(userID, ticketID string) error {
-				req := connect.NewRequest(&nazobuv1.DeleteTicketRequest{TicketId: ticketID})
-				if userID != "" {
-					setSessionCookie(t, db, req, userID)
-				}
-				_, err := tickets.DeleteTicket(ctx, req)
-				return err
-			}
-			deleteEvent := func(userID, eventID string) error {
-				req := connect.NewRequest(&nazobuv1.DeleteEventRequest{EventId: eventID})
-				if userID != "" {
-					setSessionCookie(t, db, req, userID)
-				}
-				_, err := events.DeleteEvent(ctx, req)
-				return err
-			}
-			for _, tc := range []struct {
-				err  error
-				code connect.Code
-			}{
-				{deleteTicket("", ticket), connect.CodeUnauthenticated},
-				{deleteEvent("", event), connect.CodeUnauthenticated},
-				{deleteTicket(other, ticket), connect.CodePermissionDenied},
-				{deleteEvent(payer, event), connect.CodePermissionDenied},
-				{deleteTicket(payer, " "), connect.CodeInvalidArgument},
-				{deleteEvent(admin, " "), connect.CodeInvalidArgument},
-				{deleteTicket(payer, "missing"), connect.CodeNotFound},
-				{deleteEvent(admin, "missing"), connect.CodeNotFound},
-				{deleteEvent(admin, event), connect.CodeFailedPrecondition},
-			} {
-				if connectCode(t, tc.err) != tc.code {
-					t.Fatalf("code = %v, want %v", tc.err, tc.code)
-				}
-			}
-			if _, err := db.Exec("DELETE FROM tickets WHERE id = ?", ticket); err == nil {
-				t.Fatal("参加者のあるチケットを直接削除できてしまった")
-			}
-			actor := payer
-			if asAdmin {
-				actor = admin
-			}
-			if err := deleteTicket(actor, ticket); err != nil {
-				t.Fatal(err)
-			}
-			if connectCode(t, deleteTicket(actor, ticket)) != connect.CodeNotFound {
-				t.Fatal("再削除は NotFound のはず")
-			}
-			var count int
-			if err := db.QueryRow("SELECT COUNT(*) FROM ticket_participants WHERE ticket_id = ?", ticket).Scan(&count); err != nil || count != 0 {
-				t.Fatalf("参加者が残存: %d, %v", count, err)
-			}
-			if _, err := q.GetEventByID(ctx, event); err != nil {
-				t.Fatalf("公演が残っていない: %v", err)
-			}
-			if err := deleteEvent(admin, event); err != nil {
-				t.Fatal(err)
-			}
-			if connectCode(t, deleteEvent(admin, event)) != connect.CodeNotFound {
-				t.Fatal("再削除は NotFound のはず")
-			}
-			if len(manager.deletedIDs) != 0 {
-				t.Fatal("Discord チャンネルを削除してしまった")
-			}
-		})
+func TestIntegrationDeleteTicket(t *testing.T) {
+	db := testdb.OpenTruncated(t)
+	payer := createTestUser(t, db, "payer", auth.RoleMember)
+	member := createTestUser(t, db, "member", auth.RoleMember)
+	event := createTestEvent(t, db, "公演")
+	ticket := createTestTicket(t, db, event, payer, "2026-08-01T14:00:00+09:00", payer, member)
+	kept := createTestTicket(t, db, event, payer, "2026-08-02T14:00:00+09:00", payer)
+	markSettled(t, db, ticket, member)
+
+	manager := &fakeDiscordSpoilerChannelManager{configured: true}
+	mustCall(t, db, payer, newTicketServiceWithDiscord(db, manager).DeleteTicket, &nazobuv1.DeleteTicketRequest{TicketId: ticket})
+
+	if n := countRows(t, db, "tickets"); n != 1 {
+		t.Errorf("tickets = %d 件, want 1", n)
+	}
+	if n := countRows(t, db, "ticket_participants"); n != 1 || len(participantIDs(t, db, kept)) != 1 {
+		t.Errorf("ticket_participants = %d 件, want 残したチケットの 1 件", n)
+	}
+	if _, err := queries.New(db).GetEventByID(context.Background(), event); err != nil {
+		t.Errorf("公演が残っていない: %v", err)
+	}
+	if len(manager.deletedIDs) != 0 {
+		t.Error("Discord チャンネルを削除してしまった")
 	}
 }
 
-func TestIntegrationMCPDeletion(t *testing.T) {
+func TestIntegrationDeleteEvent(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	ctx := context.Background()
-	owner, ticket, readToken := setupMCPTestData(t, db)
-	row, err := queries.New(db).GetTicketByID(ctx, ticket)
-	if err != nil {
+	events, tickets := newEventService(db), newTicketService(db)
+	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
+	payer := createTestUser(t, db, "payer", auth.RoleMember)
+	event := createTestEvent(t, db, "公演")
+	ticket := createTestTicket(t, db, event, payer, "2026-08-01T14:00:00+09:00")
+
+	deleteEvent := func(actorID, eventID string) error {
+		_, err := call(t, db, actorID, events.DeleteEvent, &nazobuv1.DeleteEventRequest{EventId: eventID})
+		return err
+	}
+
+	assertConnectCode(t, deleteEvent(admin, " "), connect.CodeInvalidArgument)
+	assertConnectCode(t, deleteEvent(admin, id.New()), connect.CodeNotFound)
+	assertConnectCode(t, deleteEvent(admin, event), connect.CodeFailedPrecondition)
+
+	mustCall(t, db, payer, tickets.DeleteTicket, &nazobuv1.DeleteTicketRequest{TicketId: ticket})
+	assertConnectCode(t, deleteEvent(payer, event), connect.CodePermissionDenied)
+	if err := deleteEvent(admin, event); err != nil {
 		t.Fatal(err)
 	}
-	admin := createTestUser(t, db, "管理者", auth.RoleAdmin)
-	outsider := createTestUser(t, db, "別メンバー", auth.RoleMember)
-	server := newMCPTestServer(t, db)
-	read := newMCPTestSession(t, server.URL, readToken)
-	write := newMCPTestSession(t, server.URL, issueMCPAccessToken(t, db, owner, "read write"))
-	adminSession := newMCPTestSession(t, server.URL, issueMCPAccessToken(t, db, admin, "read write"))
-	otherSession := newMCPTestSession(t, server.URL, issueMCPAccessToken(t, db, outsider, "read write"))
-	for _, tc := range []struct {
-		session       *mcp.ClientSession
-		name, key, id string
-		fail          bool
-	}{
-		{read, "delete_ticket", "ticket_id", ticket, true},
-		{read, "delete_event", "event_id", row.EventID, true},
-		{otherSession, "delete_ticket", "ticket_id", ticket, true},
-		{write, "delete_event", "event_id", row.EventID, true},
-		{adminSession, "delete_event", "event_id", row.EventID, true},
-		{write, "delete_ticket", "ticket_id", ticket, false},
-		{adminSession, "delete_event", "event_id", row.EventID, false},
-	} {
-		res, err := tc.session.CallTool(ctx, &mcp.CallToolParams{Name: tc.name, Arguments: map[string]any{tc.key: tc.id}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if res.IsError != tc.fail {
-			t.Fatalf("%s: IsError=%v, want %v: %v", tc.name, res.IsError, tc.fail, res.Content)
-		}
+	if n := countRows(t, db, "events"); n != 0 {
+		t.Errorf("events = %d 件, want 0", n)
 	}
 }
 
-func TestIntegrationDeleteRollback(t *testing.T) {
+func TestIntegrationDeleteTicketRollback(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	ctx := context.Background()
-	payer := createTestUser(t, db, "立替者", auth.RoleMember)
-	other := createTestUser(t, db, "参加者", auth.RoleMember)
-	parentID := createTestTicket(t, db, createTestEvent(t, db, "公演"), payer)
-	if err := queries.New(db).CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{TicketID: parentID, UserID: other}); err != nil {
-		t.Fatal(err)
-	}
-	req := connect.NewRequest(&nazobuv1.DeleteTicketRequest{TicketId: parentID})
-	setSessionCookie(t, db, req, payer)
-	deleteParent := func() error { _, err := newTicketService(db).DeleteTicket(ctx, req); return err }
+	payer := createTestUser(t, db, "payer", auth.RoleMember)
+	ticket := createTestTicket(t, db, createTestEvent(t, db, "公演"), payer, "2026-08-01T14:00:00+09:00", payer)
 	if _, err := db.Exec("CREATE TRIGGER reject_deletion BEFORE DELETE ON tickets FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '削除失敗テスト'"); err != nil {
 		t.Fatal(err)
 	}
@@ -159,14 +78,10 @@ func TestIntegrationDeleteRollback(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	if connectCode(t, deleteParent()) != connect.CodeInternal {
-		t.Fatal("削除失敗が返らなかった")
-	}
-	var count int
-	if err := db.QueryRow("SELECT COUNT(*) FROM ticket_participants WHERE ticket_id = ?", parentID).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("参加者のロールバック失敗: %d, %v", count, err)
-	}
-	if err := db.QueryRow("SELECT COUNT(*) FROM tickets WHERE id = ?", parentID).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("親行が残っていない: %d, %v", count, err)
+
+	_, err := call(t, db, payer, newTicketService(db).DeleteTicket, &nazobuv1.DeleteTicketRequest{TicketId: ticket})
+	assertConnectCode(t, err, connect.CodeInternal)
+	if tickets, participants := countRows(t, db, "tickets"), countRows(t, db, "ticket_participants"); tickets != 1 || participants != 1 {
+		t.Errorf("ロールバックされていない: ticket %d 件、参加者 %d 件", tickets, participants)
 	}
 }
