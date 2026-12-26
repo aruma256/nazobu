@@ -381,7 +381,8 @@ function Form({
                 />
                 <p className="mt-1 text-xs text-zinc-500">
                   <code className="font-mono">realdgame.jp</code> /{" "}
-                  <code className="font-mono">escape.id</code> の URL を入れると、自動でカード画像も取得します。
+                  <code className="font-mono">escape.id</code> /{" "}
+                  <code className="font-mono">www.scrapmagazine.com</code> の URL を入れると、自動でカード画像も取得します。
                 </p>
               </Field>
 

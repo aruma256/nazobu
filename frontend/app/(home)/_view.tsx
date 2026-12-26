@@ -139,6 +139,7 @@ export function HomeView() {
     if (!monthView || monthView.loading) return;
     setCopyState("idle");
     const next = shiftMonth({ year: monthView.year, month: monthView.month }, diff);
+    const previous = monthView;
     setMonthView({ ...monthView, ...next, loading: true });
     myPageClient
       .listMonthlyTickets(next)
@@ -155,7 +156,7 @@ export function HomeView() {
           redirectToLogin(router, "/");
           return;
         }
-        setMonthView((prev) => (prev ? { ...prev, loading: false } : prev));
+        setMonthView(previous);
       });
   };
 
