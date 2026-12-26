@@ -2,9 +2,9 @@ package server
 
 import (
 	"context"
+	"io"
 	"net/http"
-	"net/http/httptest"
-	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -131,172 +131,92 @@ func TestExtractOGTags_Description(t *testing.T) {
 	}
 }
 
-func TestShouldUseOGDescriptionAsCatchphrase(t *testing.T) {
-	cases := []struct {
-		name        string
-		host        string
-		description string
-		want        bool
-	}{
-		{"escape.id の個別公演説明は採用", "escape.id", "ある夜の脱出", true},
-		{"escape.id でもポート付きホストは正規化して採用", "escape.id:443", "ある夜の脱出", true},
-		{"escape.id の汎用サイト説明は除外", "escape.id", escapeIDGenericDescription, false},
-		{"description が空なら採用しない", "escape.id", "", false},
-		{"escape.id 以外は採用しない", "realdgame.jp", "ある夜の脱出", false},
-		{"未知ホストは採用しない", "evil.example.com", "ある夜の脱出", false},
+type stubPage struct {
+	status      int
+	contentType string
+	location    string
+	body        string
+}
+
+func ogClient(pages map[string]stubPage, requested *[]string) *http.Client {
+	return &http.Client{Transport: stubTransport(func(r *http.Request) (*http.Response, error) {
+		*requested = append(*requested, r.URL.String())
+		page, ok := pages[r.URL.String()]
+		if !ok {
+			page = stubPage{status: http.StatusNotFound}
+		}
+		return &http.Response{
+			StatusCode: page.status,
+			Header:     http.Header{"Content-Type": {page.contentType}, "Location": {page.location}},
+			Body:       io.NopCloser(strings.NewReader(page.body)),
+			Request:    r,
+		}, nil
+	})}
+}
+
+func TestFetchOGTags(t *testing.T) {
+	const eventURL = "https://realdgame.jp/event"
+	const tags = `<meta property="og:image" content="/img/x.png"><meta property="og:description" content="ある夜の脱出">`
+	want := ogTags{Image: "https://realdgame.jp/img/x.png", Description: "ある夜の脱出"}
+	html := func(body string) stubPage {
+		return stubPage{status: http.StatusOK, contentType: "text/html; charset=utf-8", body: body}
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := shouldUseOGDescriptionAsCatchphrase(c.host, c.description); got != c.want {
-				t.Errorf("shouldUseOGDescriptionAsCatchphrase(%q, %q) = %v, want %v", c.host, c.description, got, c.want)
+	imageTag := func(content string) string { return `<meta property="og:image" content="` + content + `">` }
+
+	for _, tt := range []struct {
+		name string
+		page stubPage
+		want ogTags
+	}{
+		{"画像の相対 URL は絶対 URL にする", html(tags), want},
+		{"200 以外は読まない", stubPage{status: http.StatusInternalServerError, contentType: "text/html", body: tags}, ogTags{}},
+		{"HTML 以外は読まない", stubPage{status: http.StatusOK, contentType: "application/json", body: tags}, ogTags{}},
+		{"サイズ上限より後ろは読まない", html(strings.Repeat(" ", ogFetchMaxBodyBytes) + tags), ogTags{}},
+		{"http の画像は使わない", html(imageTag("http://example.com/x.png")), ogTags{}},
+		{"URL が長すぎる画像は使わない", html(imageTag("/" + strings.Repeat("a", ogImageURLMaxLen))), ogTags{}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requested []string
+			got := fetchOGTags(context.Background(), ogClient(map[string]stubPage{eventURL: tt.page}, &requested), eventURL)
+			if got != tt.want {
+				t.Errorf("fetchOGTags = %+v, want %+v", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestApplyOGDescriptionFallback(t *testing.T) {
-	cases := []struct {
-		name        string
-		catchphrase string
-		host        string
-		description string
-		want        string
-	}{
-		{"web 入力があれば og:description より優先", "手入力のコピー", "escape.id", "ある夜の脱出", "手入力のコピー"},
-		{"web 入力が空 + 採用条件成立で og:description を採用", "", "escape.id", "ある夜の脱出", "ある夜の脱出"},
-		{"汎用サイト説明は採用しない", "", "escape.id", escapeIDGenericDescription, ""},
-		{"escape.id 以外は採用しない", "", "realdgame.jp", "ある夜の脱出", ""},
-		{"長さオーバーは採用しない", "", "escape.id", strings.Repeat("a", eventCatchphraseMaxLen+1), ""},
+func TestFetchOGTagsOnlyConnectsToAllowedHosts(t *testing.T) {
+	const eventURL = "https://realdgame.jp/event"
+	const tags = `<meta property="og:description" content="取得できた">`
+	redirectTo := func(location string) map[string]stubPage {
+		return map[string]stubPage{
+			eventURL: {status: http.StatusFound, location: location},
+			location: {status: http.StatusOK, contentType: "text/html", body: tags},
+		}
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := applyOGDescriptionFallback(c.catchphrase, c.host, c.description); got != c.want {
-				t.Errorf("applyOGDescriptionFallback(%q, %q, %q) = %q, want %q", c.catchphrase, c.host, c.description, got, c.want)
+	for _, tt := range []struct {
+		name          string
+		url           string
+		pages         map[string]stubPage
+		wantRequested []string
+		wantFetched   bool
+	}{
+		{"http は取得しない", "http://realdgame.jp/event", nil, nil, false},
+		{"allowlist 外は取得しない", "https://192.168.1.10/", nil, nil, false},
+		{"不正な URL は取得しない", "https://realdgame.jp/\x7f", nil, nil, false},
+		{"allowlist 内へのリダイレクトは追う", eventURL, redirectTo("https://escape.id/event"), []string{eventURL, "https://escape.id/event"}, true},
+		{"allowlist 外へのリダイレクトは追わない", eventURL, redirectTo("https://192.168.1.10/"), []string{eventURL}, false},
+		{"http へのリダイレクトは追わない", eventURL, redirectTo("http://escape.id/event"), []string{eventURL}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requested []string
+			got := fetchOGTags(context.Background(), ogClient(tt.pages, &requested), tt.url)
+			if !slices.Equal(requested, tt.wantRequested) {
+				t.Errorf("接続先 = %v, want %v", requested, tt.wantRequested)
+			}
+			if fetched := got.Description != ""; fetched != tt.wantFetched {
+				t.Errorf("tags = %+v, want 取得 %v", got, tt.wantFetched)
 			}
 		})
 	}
-}
-
-func TestFetchOGTags_Success(t *testing.T) {
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<html><head><meta property="og:image" content="/img/x.png"><meta property="og:description" content="ある夜の脱出"></head></html>`))
-	}))
-	defer srv.Close()
-
-	u, _ := url.Parse(srv.URL)
-	host := stripPort(u.Host)
-	withAllowedHost(t, host)
-
-	got := fetchOGTags(context.Background(), srv.Client(), srv.URL+"/event")
-	wantImage := "https://" + u.Host + "/img/x.png"
-	if got.Image != wantImage {
-		t.Errorf("fetchOGTags(...).Image = %q, want %q", got.Image, wantImage)
-	}
-	if got.Description != "ある夜の脱出" {
-		t.Errorf("fetchOGTags(...).Description = %q, want %q", got.Description, "ある夜の脱出")
-	}
-}
-
-func TestFetchOGTags_RejectsNonHTTPS(t *testing.T) {
-	if got := fetchOGTags(context.Background(), http.DefaultClient, "http://realdgame.jp/x"); got.Image != "" || got.Description != "" {
-		t.Errorf("http スキーマは弾く想定だが %+v を返した", got)
-	}
-}
-
-func TestFetchOGTags_RejectsInvalidURL(t *testing.T) {
-	if got := fetchOGTags(context.Background(), http.DefaultClient, "https://example.com/\x7f"); got.Image != "" || got.Description != "" {
-		t.Errorf("不正 URL は弾く想定だが %+v を返した", got)
-	}
-}
-
-func TestFetchOGTags_RejectsDisallowedHost(t *testing.T) {
-	if got := fetchOGTags(context.Background(), http.DefaultClient, "https://evil.example.com/"); got.Image != "" || got.Description != "" {
-		t.Errorf("allowlist 外は弾く想定だが %+v を返した", got)
-	}
-}
-
-func TestFetchOGTags_RejectsNon200(t *testing.T) {
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.NotFound(w, r)
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	withAllowedHost(t, stripPort(u.Host))
-	if got := fetchOGTags(context.Background(), srv.Client(), srv.URL); got.Image != "" || got.Description != "" {
-		t.Errorf("404 は空のまま返す想定だが %+v", got)
-	}
-}
-
-func TestFetchOGTags_RejectsNonHTML(t *testing.T) {
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{}`))
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	withAllowedHost(t, stripPort(u.Host))
-	if got := fetchOGTags(context.Background(), srv.Client(), srv.URL); got.Image != "" || got.Description != "" {
-		t.Errorf("non-HTML は空のまま返す想定だが %+v", got)
-	}
-}
-
-func TestFetchOGTags_NoOGTags(t *testing.T) {
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<html><head></head><body></body></html>`))
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	withAllowedHost(t, stripPort(u.Host))
-	if got := fetchOGTags(context.Background(), srv.Client(), srv.URL); got.Image != "" || got.Description != "" {
-		t.Errorf("og タグ無しは空のまま返す想定だが %+v", got)
-	}
-}
-
-func TestFetchOGTags_RejectsHTTPImageURL(t *testing.T) {
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<html><head><meta property="og:image" content="http://example.com/x.png"></head></html>`))
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	withAllowedHost(t, stripPort(u.Host))
-	if got := fetchOGTags(context.Background(), srv.Client(), srv.URL); got.Image != "" {
-		t.Errorf("http の画像 URL は弾く想定だが Image=%q", got.Image)
-	}
-}
-
-func TestFetchOGTags_RejectsTooLongImageURL(t *testing.T) {
-	long := "/img/" + strings.Repeat("a", ogImageURLMaxLen)
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<html><head><meta property="og:image" content="` + long + `"></head></html>`))
-	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	withAllowedHost(t, stripPort(u.Host))
-	if got := fetchOGTags(context.Background(), srv.Client(), srv.URL); got.Image != "" {
-		t.Errorf("画像 URL 長過大は弾く想定だが Image=%q", got.Image)
-	}
-}
-
-func stripPort(host string) string {
-	if i := strings.IndexByte(host, ':'); i >= 0 {
-		return host[:i]
-	}
-	return host
-}
-
-func withAllowedHost(t *testing.T, host string) {
-	t.Helper()
-	host = strings.ToLower(host)
-	original := ogImageAllowedHosts
-	clone := make(map[string]struct{}, len(original)+1)
-	for k, v := range original {
-		clone[k] = v
-	}
-	clone[host] = struct{}{}
-	ogImageAllowedHosts = clone
-	t.Cleanup(func() { ogImageAllowedHosts = original })
 }

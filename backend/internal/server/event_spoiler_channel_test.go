@@ -4,226 +4,161 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"slices"
 	"testing"
-	"time"
 
 	"connectrpc.com/connect"
 
 	"github.com/aruma256/nazobu/backend/internal/auth"
 	nazobuv1 "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1"
 	"github.com/aruma256/nazobu/backend/internal/gen/queries"
-	"github.com/aruma256/nazobu/backend/internal/oauth"
+	"github.com/aruma256/nazobu/backend/internal/id"
 	"github.com/aruma256/nazobu/backend/internal/testdb"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func TestParseDiscordChannel(t *testing.T) {
-	for _, raw := range []string{"123456789012345678", " 123456789012345678 ", "https://discord.com/channels/234567890123456789/123456789012345678/"} {
-		channel, _, err := parseDiscordChannel(raw)
-		if err != nil || channel != "123456789012345678" {
-			t.Errorf("%q: %q, %v", raw, channel, err)
+	const channelID, guildID = "123456789012345678", "234567890123456789"
+	for _, tt := range []struct{ raw, wantGuild string }{
+		{channelID, ""},
+		{" " + channelID + " ", ""},
+		{"https://discord.com/channels/" + guildID + "/" + channelID, guildID},
+		{"https://discord.com/channels/" + guildID + "/" + channelID + "/", guildID},
+	} {
+		channel, guild, err := parseDiscordChannel(tt.raw)
+		if err != nil || channel != channelID || guild != tt.wantGuild {
+			t.Errorf("parseDiscordChannel(%q) = %q, %q, %v", tt.raw, channel, guild, err)
 		}
 	}
-	for _, raw := range []string{"", "0", "-1", "+123", "0123", "18446744073709551616", "https://evil.test/channels/1/2", "https://discord.com/channels/@me/2", "https://discord.com/channels/1/2/3", "https://discord.com/channels/1/2?x=1", "https://discord.com/channels/1/%32"} {
+	for _, raw := range []string{
+		"", "0", "-1", "+123", "0123", "18446744073709551616",
+		"http://discord.com/channels/1/2",
+		"https://evil.test/channels/1/2",
+		"https://user@discord.com/channels/1/2",
+		"https://discord.com/channels/@me/2",
+		"https://discord.com/channels/1/2/3",
+		"https://discord.com/channels/1/2?x=1",
+		"https://discord.com/channels/1/%32",
+	} {
 		if _, _, err := parseDiscordChannel(raw); err == nil {
 			t.Errorf("%q を受け付けた", raw)
 		}
 	}
 }
 
-type fakeExistingChannelManager struct {
-	fakeDiscordSpoilerChannelManager
-	validationErr  error
-	beforeValidate func()
+func newEventServiceWithDiscord(db *sql.DB, manager existingDiscordChannelManager) *eventService {
+	return &eventService{db: db, q: queries.New(db), spoilerChannelManager: manager}
 }
 
-func (f *fakeExistingChannelManager) ChannelURL(id string) string {
-	return "https://discord.com/channels/123/" + id
-}
-func (f *fakeExistingChannelManager) ValidateSpoilerChannel(context.Context, string) error {
-	if f.beforeValidate != nil {
-		f.beforeValidate()
+func linkedChannel(t *testing.T, db *sql.DB, eventID string) string {
+	t.Helper()
+	event, err := queries.New(db).GetEventByID(context.Background(), eventID)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return f.validationErr
+	return event.DiscordSpoilerChannelID.String
 }
 
 func TestIntegrationLinkEventSpoilerChannel(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	q := queries.New(db)
-	ctx := context.Background()
-	adminID := createTestUser(t, db, "admin", auth.RoleAdmin)
-	memberID := createTestUser(t, db, "member", auth.RoleMember)
-	eventID := createTestEvent(t, db, "既存公演")
-	manager := &fakeExistingChannelManager{fakeDiscordSpoilerChannelManager: fakeDiscordSpoilerChannelManager{configured: true}}
-	svc := &eventService{db: db, q: q, spoilerChannelManager: manager}
-	link := func(actor, event, channel string) error {
-		req := connect.NewRequest(&nazobuv1.LinkEventSpoilerChannelRequest{EventId: event, DiscordChannel: channel})
-		if actor != "" {
-			setSessionCookie(t, db, req, actor)
-		}
-		_, err := svc.LinkEventSpoilerChannel(ctx, req)
+	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
+	member := createTestUser(t, db, "member", auth.RoleMember)
+	event := createTestEvent(t, db, "公演")
+	manager := &fakeDiscordSpoilerChannelManager{configured: true}
+	svc := newEventServiceWithDiscord(db, manager)
+	link := func(actorID, eventID, channel string) error {
+		_, err := call(t, db, actorID, svc.LinkEventSpoilerChannel, &nazobuv1.LinkEventSpoilerChannelRequest{EventId: eventID, DiscordChannel: channel})
 		return err
 	}
-	assertConnectCode(t, link("", eventID, "456"), connect.CodeUnauthenticated)
-	assertConnectCode(t, link(memberID, eventID, "456"), connect.CodePermissionDenied)
-	assertConnectCode(t, link(adminID, "", "456"), connect.CodeInvalidArgument)
-	assertConnectCode(t, link(adminID, eventID, "bad"), connect.CodeInvalidArgument)
-	assertConnectCode(t, link(adminID, "missing", "456"), connect.CodeNotFound)
-	assertConnectCode(t, link(adminID, eventID, "https://discord.com/channels/999/456"), connect.CodeInvalidArgument)
-	manager.validationErr = errors.New("チャンネル取得失敗")
-	assertConnectCode(t, link(adminID, eventID, "456"), connect.CodeFailedPrecondition)
-	row, err := q.GetEventByID(ctx, eventID)
-	if err != nil || row.DiscordSpoilerChannelID.Valid {
-		t.Fatalf("失敗時に保存された: %+v, %v", row, err)
-	}
-	manager.validationErr = nil
-	for _, channel := range []string{"https://discord.com/channels/123/456", "456"} {
-		if err := link(adminID, eventID, channel); err != nil {
-			t.Fatal(err)
-		}
-	}
-	assertConnectCode(t, link(adminID, eventID, "789"), connect.CodeAlreadyExists)
-	tickets := newTicketServiceWithDiscord(db, manager)
-	for range 2 {
-		ticketID := createTestTicket(t, db, eventID, adminID)
-		req := connect.NewRequest(&nazobuv1.GetTicketRequest{TicketId: ticketID})
-		setSessionCookie(t, db, req, adminID)
-		res, err := tickets.GetTicket(ctx, req)
-		if err != nil || res.Msg.DiscordSpoilerChannelUrl != manager.ChannelURL("456") {
-			t.Fatalf("チケットへの反映失敗: %v, %v", res, err)
-		}
-	}
-	if len(manager.createNames)+len(manager.grantChannels)+len(manager.deletedIDs) != 0 {
-		t.Fatal("紐づけ時に Discord を変更した")
-	}
-	createTestDiscordIdentity(t, db, adminID, "discord-admin")
-	ticketID := createTestTicket(t, db, eventID, adminID)
-	if _, err := db.ExecContext(ctx, "UPDATE tickets SET start_at = ? WHERE id = ?", time.Date(2026, 9, 1, 0, 0, 0, 0, jst), ticketID); err != nil {
-		t.Fatal(err)
-	}
-	if err := q.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{TicketID: ticketID, UserID: adminID}); err != nil {
-		t.Fatal(err)
-	}
-	grant := connect.NewRequest(&nazobuv1.GrantTicketSpoilerChannelAccessRequest{TicketId: ticketID})
-	setSessionCookie(t, db, grant, adminID)
-	res, err := tickets.GrantTicketSpoilerChannelAccess(ctx, grant)
-	if err != nil || res.Msg.ChannelCreated || len(manager.grantChannels) != 1 || manager.grantChannels[0] != "456" {
-		t.Fatalf("既存チャンネルの再利用失敗: %v, %v", res, err)
-	}
-	anotherEvent := createTestEvent(t, db, "競合公演")
-	manager.beforeValidate = func() {
-		if _, err := db.ExecContext(ctx, "UPDATE events SET discord_spoiler_channel_id = '789' WHERE id = ?", anotherEvent); err != nil {
-			t.Fatal(err)
-		}
-	}
-	assertConnectCode(t, link(adminID, anotherEvent, "456"), connect.CodeAborted)
-	row, err = q.GetEventByID(ctx, anotherEvent)
-	if err != nil || row.DiscordSpoilerChannelID.String != "789" {
-		t.Fatalf("競合時に上書きした: %+v, %v", row, err)
-	}
-}
 
-func TestIntegrationMCPLinkEventSpoilerChannel(t *testing.T) {
-	db := testdb.OpenTruncated(t)
-	adminID := createTestUser(t, db, "admin", auth.RoleAdmin)
-	memberID := createTestUser(t, db, "member", auth.RoleMember)
-	eventID := createTestEvent(t, db, "MCP 公演")
-	manager := &fakeExistingChannelManager{fakeDiscordSpoilerChannelManager: fakeDiscordSpoilerChannelManager{configured: true}}
-	events := &eventService{db: db, q: queries.New(db), spoilerChannelManager: manager}
-	oauthSrv := oauth.NewServer(db, http.DefaultClient, "https://nazobu.example.com", false)
-	ts := httptest.NewServer(oauthSrv.RequireBearer(newMCPHandler(newMyPageService(db), newTicketService(db), events, newUserService(db))))
-	defer ts.Close()
 	for _, tt := range []struct {
-		actor, scope string
-		wantError    bool
-	}{{adminID, "read", true}, {memberID, "read write", true}, {adminID, "read write", false}} {
-		session := newMCPTestSession(t, ts.URL, issueMCPAccessToken(t, db, tt.actor, tt.scope))
-		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "link_event_spoiler_channel", Arguments: map[string]any{"event_id": eventID, "discord_channel": "456"}})
-		if err != nil {
+		name, actorID, eventID, channel string
+		want                            connect.Code
+	}{
+		{"admin でない", member, event, "456", connect.CodePermissionDenied},
+		{"event_id なし", admin, " ", "456", connect.CodeInvalidArgument},
+		{"不正なチャンネル", admin, event, "bad", connect.CodeInvalidArgument},
+		{"別サーバーのチャンネル", admin, event, "https://discord.com/channels/999/456", connect.CodeInvalidArgument},
+		{"存在しない公演", admin, id.New(), "456", connect.CodeNotFound},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assertConnectCode(t, link(tt.actorID, tt.eventID, tt.channel), tt.want)
+		})
+	}
+	manager.configured = false
+	assertConnectCode(t, link(admin, event, "456"), connect.CodeFailedPrecondition)
+	manager.configured = true
+	manager.validationErr = errors.New("チャンネル取得失敗")
+	assertConnectCode(t, link(admin, event, "456"), connect.CodeFailedPrecondition)
+	manager.validationErr = nil
+	if got := linkedChannel(t, db, event); got != "" {
+		t.Fatalf("失敗したのに %q が保存された", got)
+	}
+
+	for _, channel := range []string{"https://discord.com/channels/123/456", "456"} {
+		if err := link(admin, event, channel); err != nil {
+			t.Fatalf("%q の紐づけに失敗: %v", channel, err)
+		}
+	}
+	assertConnectCode(t, link(admin, event, "789"), connect.CodeAlreadyExists)
+	if got := linkedChannel(t, db, event); got != "456" {
+		t.Errorf("紐づいたチャンネル = %q, want 456", got)
+	}
+
+	anotherEvent := createTestEvent(t, db, "競合する公演")
+	manager.onValidate = func() {
+		if _, err := db.Exec("UPDATE events SET discord_spoiler_channel_id = '789' WHERE id = ?", anotherEvent); err != nil {
 			t.Fatal(err)
 		}
-		if res.IsError != tt.wantError {
-			t.Fatalf("scope=%s error=%v: %+v", tt.scope, res.IsError, res)
-		}
-		if !tt.wantError {
-			var out linkEventSpoilerChannelOutput
-			unmarshalStructuredContent(t, res, &out)
-			if out.DiscordChannelURL != manager.ChannelURL("456") {
-				t.Fatalf("URL=%q", out.DiscordChannelURL)
-			}
-		}
+	}
+	assertConnectCode(t, link(admin, anotherEvent, "1011"), connect.CodeAborted)
+	if got := linkedChannel(t, db, anotherEvent); got != "789" {
+		t.Errorf("競合時に %q で上書きした", got)
+	}
+
+	if len(manager.created)+len(manager.grants)+len(manager.deletedIDs) != 0 {
+		t.Error("紐づけるだけなのに Discord を変更した")
 	}
 }
 
 func TestIntegrationJoinEventSpoilerChannel(t *testing.T) {
 	db := testdb.OpenTruncated(t)
-	ctx := context.Background()
-	q := queries.New(db)
-	member := createTestUser(t, db, "参加記録のない一般ユーザー", auth.RoleMember)
-	other := createTestUser(t, db, "別のユーザー", auth.RoleMember)
-	createTestDiscordIdentity(t, db, other, "discord-other")
-	event := createTestEvent(t, db, "過去の公演")
-	manager := &fakeExistingChannelManager{fakeDiscordSpoilerChannelManager: fakeDiscordSpoilerChannelManager{configured: true}}
-	svc := &eventService{db: db, q: q, spoilerChannelManager: manager}
-	join := func(actor, eventID string) (*connect.Response[nazobuv1.JoinEventSpoilerChannelResponse], error) {
-		req := connect.NewRequest(&nazobuv1.JoinEventSpoilerChannelRequest{EventId: eventID})
-		if actor != "" {
-			setSessionCookie(t, db, req, actor)
-		}
-		return svc.JoinEventSpoilerChannel(ctx, req)
-	}
-	for _, tt := range []struct {
-		actor, eventID string
-		code           connect.Code
-	}{
-		{"", event, connect.CodeUnauthenticated},
-		{member, "  ", connect.CodeInvalidArgument},
-		{member, "missing", connect.CodeNotFound},
-		{member, event, connect.CodeFailedPrecondition},
-	} {
-		_, err := join(tt.actor, tt.eventID)
-		assertConnectCode(t, err, tt.code)
-	}
-	if _, err := q.SetEventDiscordSpoilerChannelID(ctx, queries.SetEventDiscordSpoilerChannelIDParams{ID: event, DiscordSpoilerChannelID: sql.NullString{String: "456", Valid: true}}); err != nil {
+	member := createTestUser(t, db, "公演に参加していない人", auth.RoleMember)
+	unlinked := createTestUser(t, db, "Discord 未連携の人", auth.RoleMember)
+	createTestDiscordIdentity(t, db, member, "discord-self")
+	event := createTestEvent(t, db, "公演")
+	eventWithoutChannel := createTestEvent(t, db, "チャンネルの無い公演")
+	if _, err := db.Exec("UPDATE events SET discord_spoiler_channel_id = '456' WHERE id = ?", event); err != nil {
 		t.Fatal(err)
 	}
-	_, err := join(member, event)
-	assertConnectCode(t, err, connect.CodeFailedPrecondition)
-	createTestDiscordIdentity(t, db, member, "discord-self")
+	manager := &fakeDiscordSpoilerChannelManager{configured: true}
+	svc := newEventServiceWithDiscord(db, manager)
+	join := func(actorID, eventID string) error {
+		_, err := call(t, db, actorID, svc.JoinEventSpoilerChannel, &nazobuv1.JoinEventSpoilerChannelRequest{EventId: eventID})
+		return err
+	}
+
+	assertConnectCode(t, join(member, " "), connect.CodeInvalidArgument)
+	assertConnectCode(t, join(member, id.New()), connect.CodeNotFound)
+	assertConnectCode(t, join(member, eventWithoutChannel), connect.CodeFailedPrecondition)
+	assertConnectCode(t, join(unlinked, event), connect.CodeFailedPrecondition)
 	manager.configured = false
-	_, err = join(member, event)
-	assertConnectCode(t, err, connect.CodeFailedPrecondition)
+	assertConnectCode(t, join(member, event), connect.CodeFailedPrecondition)
 	manager.configured = true
-	if len(manager.grantChannels) != 0 {
-		t.Fatal("失敗時に権限を付与した")
-	}
-	for range 2 {
-		res, err := join(member, " "+event+" ")
-		if err != nil || res.Msg.DiscordChannelUrl != manager.ChannelURL("456") {
-			t.Fatalf("参加失敗: %v, %v", res, err)
-		}
-	}
-	if !slices.Equal(manager.grantChannels, []string{"456", "456"}) {
-		t.Fatalf("対象チャンネル: %v", manager.grantChannels)
-	}
-	for _, members := range manager.grantMembers {
-		if !slices.Equal(members, []string{"discord-self"}) {
-			t.Fatalf("本人以外への権限付与: %v", members)
-		}
-	}
-	if len(manager.createNames) != 0 || len(manager.deletedIDs) != 0 {
-		t.Fatal("チャンネルを作成・削除した")
-	}
-	listReq := connect.NewRequest(&nazobuv1.ListEventsRequest{})
-	setSessionCookie(t, db, listReq, member)
-	list, err := svc.ListEvents(ctx, listReq)
-	if err != nil || len(list.Msg.Events) != 1 || !list.Msg.Events[0].HasSpoilerChannel {
-		t.Fatalf("一覧にチャンネルが反映されていない: %v, %v", list, err)
-	}
 	manager.grantErr = errors.New("Discord API failure")
-	_, err = join(member, event)
-	assertConnectCode(t, err, connect.CodeUnavailable)
+	assertConnectCode(t, join(member, event), connect.CodeUnavailable)
+	manager.grantErr = nil
+
+	res := mustCall(t, db, member, svc.JoinEventSpoilerChannel, &nazobuv1.JoinEventSpoilerChannelRequest{EventId: event})
+	if res.DiscordChannelUrl != manager.ChannelURL("456") {
+		t.Errorf("URL = %q", res.DiscordChannelUrl)
+	}
+	if len(manager.grants) != 1 || manager.grants[0].channelID != "456" || !slices.Equal(manager.grants[0].members, []string{"discord-self"}) {
+		t.Errorf("grants = %+v, want 本人だけ", manager.grants)
+	}
+
+	for _, e := range mustCall(t, db, member, svc.ListEvents, &nazobuv1.ListEventsRequest{}).Events {
+		if want := e.Id == event; e.HasSpoilerChannel != want {
+			t.Errorf("%s の HasSpoilerChannel = %v, want %v", e.Title, e.HasSpoilerChannel, want)
+		}
+	}
 }

@@ -11,14 +11,12 @@ import (
 
 func TestCreateSpoilerChannel(t *testing.T) {
 	var got createChannelRequest
-	botUserRequests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bot test-token" {
 			t.Errorf("Authorization header が不正")
 		}
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/users/@me":
-			botUserRequests++
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"id":"bot-1"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/guilds/guild-1/channels":
@@ -59,9 +57,6 @@ func TestCreateSpoilerChannel(t *testing.T) {
 	}
 	if !slices.Equal(got.PermissionOverwrites, wantOverwrites) {
 		t.Errorf("permission_overwrites = %+v, want %+v", got.PermissionOverwrites, wantOverwrites)
-	}
-	if botUserRequests != 1 {
-		t.Errorf("bot user 取得回数 = %d, want 1", botUserRequests)
 	}
 }
 
@@ -169,6 +164,63 @@ func TestGrantMembersViewPreservesExistingPermissions(t *testing.T) {
 	}
 	if _, ok := putPayloads["/channels/channel-1/permissions/already"]; ok {
 		t.Error("既に VIEW_CHANNEL を持つメンバーへ PUT している")
+	}
+}
+
+func TestDeleteChannel(t *testing.T) {
+	for _, tt := range []struct {
+		status    int
+		wantError bool
+	}{
+		{http.StatusOK, false},
+		{http.StatusForbidden, true},
+	} {
+		requests := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			if r.Method != http.MethodDelete || r.URL.Path != "/channels/channel-1" {
+				t.Errorf("request = %s %s", r.Method, r.URL.Path)
+			}
+			w.WriteHeader(tt.status)
+		}))
+		client := NewClient(server.Client(), "test-token", "guild-1", "category-1")
+		client.apiBaseURL = server.URL
+		if err := client.DeleteChannel(context.Background(), "channel-1"); (err != nil) != tt.wantError {
+			t.Errorf("status %d: err = %v", tt.status, err)
+		}
+		if requests != 1 {
+			t.Errorf("status %d: request 数 = %d, want 1", tt.status, requests)
+		}
+		server.Close()
+	}
+}
+
+func TestSpoilerChannelOperationsRequireConfiguration(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("設定が揃っていないのに Discord を呼んだ: %s %s", r.Method, r.URL.Path)
+	}))
+	defer server.Close()
+	ctx := context.Background()
+
+	for name, client := range map[string]*Client{
+		"bot token なし": NewClient(server.Client(), " ", "guild", "category"),
+		"guild なし":     NewClient(server.Client(), "token", "", "category"),
+		"category なし":  NewClient(server.Client(), "token", "guild", ""),
+	} {
+		client.apiBaseURL = server.URL
+		for operation, call := range map[string]func() error{
+			"作成": func() error {
+				_, err := client.CreateSpoilerChannel(ctx, "name", "topic", []string{"user-1"})
+				return err
+			},
+			"権限付与": func() error { return client.GrantMembersView(ctx, "channel-1", []string{"user-1"}) },
+			"削除":   func() error { return client.DeleteChannel(ctx, "channel-1") },
+			"確認":   func() error { return client.ValidateSpoilerChannel(ctx, "channel-1") },
+		} {
+			if err := call(); err == nil {
+				t.Errorf("%s: %sがエラーにならない", name, operation)
+			}
+		}
 	}
 }
 

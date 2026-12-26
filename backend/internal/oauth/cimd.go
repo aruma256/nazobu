@@ -90,7 +90,7 @@ func fetchClientMetadata(ctx context.Context, client *http.Client, clientID stri
 	return &meta, nil
 }
 
-func (s *Server) resolveClientMetadata(ctx context.Context, clientID string) (*ClientMetadata, error) {
+func (s *Server) resolveClient(ctx context.Context, clientID string) (*ClientMetadata, error) {
 	if meta, ok := staticClients[clientID]; ok {
 		return meta, nil
 	}

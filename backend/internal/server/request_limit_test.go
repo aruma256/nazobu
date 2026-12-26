@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -144,10 +143,7 @@ func TestRPCMessageLimitAllowsLargestTicket(t *testing.T) {
 }
 
 func TestRequestBodyLimit(t *testing.T) {
-	var logs bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
+	logs := captureLogs(t)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /echo", func(w http.ResponseWriter, r *http.Request) {
@@ -170,10 +166,7 @@ func TestRequestBodyLimit(t *testing.T) {
 		if rec.Code != tt.want {
 			t.Errorf("%d バイト: status = %d, want %d", tt.size, rec.Code, tt.want)
 		}
-		var record map[string]any
-		if err := json.Unmarshal(logs.Bytes(), &record); err != nil {
-			t.Fatalf("invalid log: %v", err)
-		}
+		record := decodeLog(t, logs)
 		if record["route"] != "POST /echo" || record["status"] != float64(tt.want) {
 			t.Errorf("unexpected record: %v", record)
 		}

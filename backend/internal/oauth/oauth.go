@@ -1,7 +1,6 @@
 package oauth
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -27,18 +26,17 @@ const (
 )
 
 type Server struct {
-	db            *sql.DB
-	q             *queries.Queries
-	baseURL       string
-	cookieSecure  bool
-	httpClient    *http.Client
-	cimdCache     *cimdCache
-	now           func() time.Time
-	resolveClient func(ctx context.Context, clientID string) (*ClientMetadata, error)
+	db           *sql.DB
+	q            *queries.Queries
+	baseURL      string
+	cookieSecure bool
+	httpClient   *http.Client
+	cimdCache    *cimdCache
+	now          func() time.Time
 }
 
 func NewServer(db *sql.DB, httpClient *http.Client, baseURL string, cookieSecure bool) *Server {
-	s := &Server{
+	return &Server{
 		db:           db,
 		q:            queries.New(db),
 		baseURL:      baseURL,
@@ -47,8 +45,6 @@ func NewServer(db *sql.DB, httpClient *http.Client, baseURL string, cookieSecure
 		cimdCache:    newCIMDCache(),
 		now:          time.Now,
 	}
-	s.resolveClient = s.resolveClientMetadata
-	return s
 }
 
 func (s *Server) ResourceURL() string {

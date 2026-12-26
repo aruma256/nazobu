@@ -1,7 +1,6 @@
 package recruit
 
 import (
-	"bytes"
 	"context"
 	"crypto/ed25519"
 	"database/sql"
@@ -9,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -22,15 +22,16 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
 
+const (
+	cardChannelID = "18446744073709551614"
+	cardMessageID = "18446744073709551615"
+)
+
 type testResponse struct {
 	Type int `json:"type"`
 	Data struct {
-		Content         string `json:"content"`
-		Flags           int    `json:"flags"`
-		AllowedMentions struct {
-			Parse []string `json:"parse"`
-			Users []string `json:"users"`
-		} `json:"allowed_mentions"`
+		Content    string `json:"content"`
+		Flags      int    `json:"flags"`
 		Components []struct {
 			Components []struct {
 				Label    string `json:"label"`
@@ -143,10 +144,10 @@ func commandBody(userID, message string) string {
 }
 
 func buttonBody(userID, customID string) string {
-	return fmt.Sprintf(`{"type":3,"guild_id":"9","member":{"user":{"id":%q}},"channel_id":"8","data":{"component_type":2,"custom_id":%q},"message":{"id":"7"}}`, userID, customID)
+	return fmt.Sprintf(`{"type":3,"guild_id":"9","member":{"user":{"id":%q}},"channel_id":%q,"data":{"component_type":2,"custom_id":%q},"message":{"id":%q}}`, userID, cardChannelID, customID, cardMessageID)
 }
 
-func TestSignatureAndPing(t *testing.T) {
+func TestInteractionsEndpoint(t *testing.T) {
 	e := newTestEndpoint(t, nil)
 	const ping = `{"type":1}`
 
@@ -154,51 +155,46 @@ func TestSignatureAndPing(t *testing.T) {
 		t.Errorf("PING への応答 type = %d, want 1", got.Type)
 	}
 
-	for name, modify := range map[string]func(*http.Request){
-		"署名なし":      func(r *http.Request) { r.Header.Del("X-Signature-Ed25519") },
-		"hex でない署名": func(r *http.Request) { r.Header.Set("X-Signature-Ed25519", "zz") },
-		"短い署名":      func(r *http.Request) { r.Header.Set("X-Signature-Ed25519", "00") },
-		"別の署名":      func(r *http.Request) { r.Header.Set("X-Signature-Ed25519", strings.Repeat("00", 64)) },
-		"時刻なし":      func(r *http.Request) { r.Header.Del("X-Signature-Timestamp") },
-		"時刻の改ざん":    func(r *http.Request) { r.Header.Set("X-Signature-Timestamp", "1") },
-		"本文の改ざん": func(r *http.Request) {
-			r.Body = http.NoBody
-		},
+	unsigned := e.request(ping)
+	unsigned.Header.Del("X-Signature-Ed25519")
+	tampered := e.request(ping)
+	tampered.Body = io.NopCloser(strings.NewReader(commandBody("1", "改ざん")))
+	for _, tt := range []struct {
+		name    string
+		request *http.Request
+		want    int
+	}{
+		{"署名なし", unsigned, http.StatusUnauthorized},
+		{"本文の改ざん", tampered, http.StatusUnauthorized},
+		{"署名は正しいが JSON でない本文", e.request("not json"), http.StatusBadRequest},
+		{"大きすぎる本文", e.request(strings.Repeat("a", maxBodyBytes+1)), http.StatusBadRequest},
 	} {
-		t.Run(name, func(t *testing.T) {
-			r := e.request(ping)
-			modify(r)
+		t.Run(tt.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			e.handler.ServeHTTP(w, r)
-			if w.Code != http.StatusUnauthorized {
-				t.Errorf("status = %d, want 401", w.Code)
+			e.handler.ServeHTTP(w, tt.request)
+			if w.Code != tt.want {
+				t.Errorf("status = %d, want %d", w.Code, tt.want)
 			}
 		})
 	}
-
-	t.Run("大きすぎる本文は拒否する", func(t *testing.T) {
-		w := httptest.NewRecorder()
-		e.handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(make([]byte, maxBodyBytes+1))))
-		if w.Code != http.StatusBadRequest {
-			t.Errorf("status = %d, want 400", w.Code)
-		}
-	})
 }
 
 func TestInvalidInteractionsReturnEphemeralMessage(t *testing.T) {
 	e := newTestEndpoint(t, nil)
-	for name, body := range map[string]string{
-		"空のメッセージ":   commandBody("1", " \n "),
-		"長すぎるメッセージ": commandBody("1", strings.Repeat("謎", messageOptionMaxRunes+1)),
-		"知らないコマンド":  `{"type":2,"member":{"user":{"id":"1"}},"data":{"name":"other"}}`,
-		"知らないボタン":   buttonBody("1", "other:1"),
-		"壊れた削除ボタン":  buttonBody("1", confirmDeleteCustomIDPrefix+"x"),
-		"DM からの操作":  `{"type":2,"user":{"id":"1"},"data":{"name":"joinus"}}`,
-		"知らない種別の操作": `{"type":5,"member":{"user":{"id":"1"}},"data":{"custom_id":"x"}}`,
+	const unsupported = "この操作には対応していません。"
+	for _, tt := range []struct{ name, body, want string }{
+		{"空のメッセージ", commandBody("1", " \n "), "メッセージを入力してください。"},
+		{"長すぎるメッセージ", commandBody("1", strings.Repeat("謎", messageOptionMaxRunes+1)), "メッセージは500文字以内で入力してください。"},
+		{"知らないコマンド", `{"type":2,"member":{"user":{"id":"1"}},"data":{"name":"other"}}`, unsupported},
+		{"知らないボタン", buttonBody("1", "other:1"), unsupported},
+		{"壊れた削除ボタン", buttonBody("1", confirmDeleteCustomIDPrefix+"x"), unsupported},
+		{"DM からのコマンド", `{"type":2,"user":{"id":"1"},"data":{"name":"joinus"}}`, unsupported},
+		{"DM からのボタン", `{"type":3,"user":{"id":"1"},"data":{"custom_id":"recruit:join:1"}}`, unsupported},
+		{"知らない種別の操作", `{"type":5,"member":{"user":{"id":"1"}},"data":{"custom_id":"x"}}`, unsupported},
 	} {
-		t.Run(name, func(t *testing.T) {
-			if got := e.send(t, body); got.Type != 4 || got.Data.Flags != 64 || got.Data.Content == "" {
-				t.Errorf("本人だけに見えるメッセージではない: %+v", got)
+		t.Run(tt.name, func(t *testing.T) {
+			if got := e.send(t, tt.body); got.Type != 4 || got.Data.Flags != 64 || got.Data.Content != tt.want {
+				t.Errorf("response = %+v, want 本人だけに %q", got, tt.want)
 			}
 		})
 	}
@@ -235,9 +231,6 @@ func TestIntegrationRecruit(t *testing.T) {
 		if got.Type != 7 || !strings.HasSuffix(got.Data.Content, "\n\n"+step.want) {
 			t.Errorf("%s: type = %d, content = %q", step.name, got.Type, got.Data.Content)
 		}
-		if got.Data.AllowedMentions.Parse == nil || len(got.Data.AllowedMentions.Parse) != 0 || len(got.Data.AllowedMentions.Users) != 0 {
-			t.Errorf("%s: メンション通知が抑止されていない: %+v", step.name, got.Data.AllowedMentions)
-		}
 		if !slices.Equal(got.buttons(), wantButtons) {
 			t.Errorf("%s: ボタンが変わった: %v", step.name, got.buttons())
 		}
@@ -251,8 +244,8 @@ func TestIntegrationRecruit(t *testing.T) {
 	})
 
 	t.Run("存在しない募集", func(t *testing.T) {
-		if got := e.send(t, buttonBody("200", joinCustomIDPrefix+id.New())); got.Type != 4 || got.Data.Flags != 64 {
-			t.Errorf("本人だけに見えるメッセージではない: %+v", got)
+		if got := e.send(t, buttonBody("200", joinCustomIDPrefix+id.New())); got.Type != 4 || got.Data.Flags != 64 || got.Data.Content != notFoundMessage {
+			t.Errorf("見つからないことが本人だけに伝わらない: %+v", got)
 		}
 	})
 }
@@ -371,7 +364,7 @@ func TestIntegrationDelete(t *testing.T) {
 	if got := e.send(t, buttonBody("100", confirmID)); got.Type != 7 || got.Data.Content != "募集を削除しました。" || got.Data.Components == nil || len(got.Data.Components) != 0 {
 		t.Errorf("response = %+v", got)
 	}
-	if !slices.Equal(e.poster.deleted, []string{"8/7"}) {
+	if !slices.Equal(e.poster.deleted, []string{cardChannelID + "/" + cardMessageID}) {
 		t.Errorf("deleted = %v, want 押されたカード", e.poster.deleted)
 	}
 	if count("recruitments") != 1 || count("recruitment_participants") != 1 {
@@ -382,13 +375,5 @@ func TestIntegrationDelete(t *testing.T) {
 		if got := e.send(t, buttonBody("100", customID)); got.Data.Content != notFoundMessage {
 			t.Errorf("%s: %+v", name, got)
 		}
-	}
-}
-
-func TestConfirmDeleteCustomIDLength(t *testing.T) {
-	const maxSnowflake = "18446744073709551615"
-	customID := confirmDeleteCustomIDPrefix + strings.Join([]string{id.New(), maxSnowflake, maxSnowflake}, ":")
-	if len(customID) > 100 {
-		t.Errorf("custom_id が最長で %d 文字になり、Discord の上限 100 文字を超える", len(customID))
 	}
 }

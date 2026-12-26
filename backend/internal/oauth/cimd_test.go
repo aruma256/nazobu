@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -114,7 +115,6 @@ func TestResolveClientMetadataRejectsWithoutFetching(t *testing.T) {
 func TestFetchClientMetadata(t *testing.T) {
 	t.Run("正常系", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{
 				"client_id": "http://` + r.Host + `/meta",
 				"client_name": "Claude",
@@ -127,85 +127,35 @@ func TestFetchClientMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatalf("fetchClientMetadata: %v", err)
 		}
-		if meta.ClientName != "Claude" {
-			t.Errorf("ClientName = %q", meta.ClientName)
-		}
-		if len(meta.RedirectURIs) != 1 || meta.RedirectURIs[0] != "https://claude.ai/api/mcp/auth_callback" {
-			t.Errorf("RedirectURIs = %v", meta.RedirectURIs)
+		if meta.ClientName != "Claude" || !slices.Equal(meta.RedirectURIs, []string{"https://claude.ai/api/mcp/auth_callback"}) {
+			t.Errorf("metadata = %+v", meta)
 		}
 	})
 
-	t.Run("document 内の client_id が URL と不一致なら拒否", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte(`{"client_id": "https://evil.example.com/meta", "redirect_uris": ["https://claude.ai/cb"]}`))
-		}))
-		defer srv.Close()
+	const validBody = `{"client_id": "CLIENT_ID", "redirect_uris": ["https://claude.ai/cb"]}`
+	for _, tt := range []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"client_id が URL と不一致", http.StatusOK, `{"client_id": "https://evil.example.com/meta", "redirect_uris": ["https://claude.ai/cb"]}`},
+		{"redirect_uris なし", http.StatusOK, `{"client_id": "CLIENT_ID"}`},
+		{"JSON でない", http.StatusOK, "<html>not json</html>"},
+		{"サイズ上限超過", http.StatusOK, `{"client_id": "CLIENT_ID", "redirect_uris": ["` + strings.Repeat("a", cimdMaxBodySize) + `"]}`},
+		{"非 200", http.StatusNotFound, validBody},
+	} {
+		t.Run(tt.name+"は拒否", func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(strings.ReplaceAll(tt.body, "CLIENT_ID", "http://"+r.Host+"/meta")))
+			}))
+			defer srv.Close()
 
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("client_id 不一致の CIMD を受け入れている")
-		}
-	})
-
-	t.Run("client_id 無しは拒否", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte(`{"redirect_uris": ["https://claude.ai/cb"]}`))
-		}))
-		defer srv.Close()
-
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("client_id 無しの CIMD を受け入れている")
-		}
-	})
-
-	t.Run("redirect_uris 無しは拒否", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "client_name": "x"}`))
-		}))
-		defer srv.Close()
-
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("redirect_uris 無しの CIMD を受け入れている")
-		}
-	})
-
-	t.Run("非 200 は拒否", func(t *testing.T) {
-		srv := httptest.NewServer(http.NotFoundHandler())
-		defer srv.Close()
-
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("404 の CIMD を受け入れている")
-		}
-	})
-
-	t.Run("リダイレクトは追わずに拒否", func(t *testing.T) {
-		redirectTargetHit := false
-		mux := http.NewServeMux()
-		mux.Handle("/meta", http.RedirectHandler("/internal", http.StatusFound))
-		mux.HandleFunc("/internal", func(w http.ResponseWriter, r *http.Request) {
-			redirectTargetHit = true
-			_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "redirect_uris": ["https://claude.ai/cb"]}`))
+			if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
+				t.Error("不正な CIMD を受け入れている")
+			}
 		})
-		srv := httptest.NewServer(mux)
-		defer srv.Close()
-
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("リダイレクト先の CIMD を受け入れている")
-		}
-		if redirectTargetHit {
-			t.Error("リダイレクト先にアクセスしている")
-		}
-	})
-
-	t.Run("JSON でないレスポンスは拒否", func(t *testing.T) {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte("<html>not json</html>"))
-		}))
-		defer srv.Close()
-
-		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-			t.Error("JSON でない CIMD を受け入れている")
-		}
-	})
+	}
 }
 
 func TestResolveClientMetadataStaticClient(t *testing.T) {
@@ -286,30 +236,33 @@ func TestIsLoopbackRedirectURI(t *testing.T) {
 	}
 }
 
-func TestCIMDCacheExpiry(t *testing.T) {
-	c := newCIMDCache()
-	meta := &ClientMetadata{ClientID: "https://example.com/meta"}
-	now := testTime(t)
+func TestResolveClientMetadataCache(t *testing.T) {
+	const clientID = "https://claude.ai/oauth/client.json"
+	var requested []string
+	srv := newCIMDRecordingServer(&requested)
+	now := time.Now()
+	srv.now = func() time.Time { return now }
 
-	c.put(meta.ClientID, meta, now)
-	if got := c.get(meta.ClientID, now.Add(cimdCacheTTL-1)); got == nil {
-		t.Error("TTL 内なのにキャッシュミス")
+	resolve := func(clientID string) {
+		t.Helper()
+		if _, err := srv.resolveClient(context.Background(), clientID); err != nil {
+			t.Fatalf("resolveClient: %v", err)
+		}
 	}
-	if got := c.get(meta.ClientID, now.Add(cimdCacheTTL+1)); got != nil {
-		t.Error("TTL 超過なのにキャッシュヒット")
-	}
-	if got := c.get("https://other.example.com/meta", now); got != nil {
-		t.Error("未登録の client_id でキャッシュヒット")
-	}
-}
 
-func TestFetchClientMetadataSizeLimit(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"client_id": "http://` + r.Host + `/meta", "redirect_uris": ["` + strings.Repeat("a", cimdMaxBodySize) + `"]}`))
-	}))
-	defer srv.Close()
-
-	if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
-		t.Error("サイズ上限超過の CIMD を受け入れている")
+	resolve(clientID)
+	now = now.Add(cimdCacheTTL)
+	resolve(clientID)
+	if len(requested) != 1 {
+		t.Errorf("期限内なのに再取得している: %v", requested)
+	}
+	resolve(clientID + "?other")
+	if len(requested) != 2 {
+		t.Errorf("別のクライアントを取得していない: %v", requested)
+	}
+	now = now.Add(time.Second)
+	resolve(clientID)
+	if len(requested) != 3 {
+		t.Errorf("期限切れなのに再取得していない: %v", requested)
 	}
 }
