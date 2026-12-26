@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 
@@ -24,7 +25,15 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/reminder"
 )
 
-const externalHTTPTimeout = 15 * time.Second
+const (
+	externalHTTPTimeout = 15 * time.Second
+
+	// RPC の 1 メッセージの上限（展開後のサイズにも効く）。入力欄をすべて上限まで埋めた
+	// チケット登録（参加者 200 人）でも 20 KiB ほどなので、余裕を見てこの値にしている。
+	maxRPCMessageBytes = 64 << 10
+	// OAuth・MCP・Discord なども含めた、HTTP リクエストボディ（展開前）の上限。
+	maxRequestBodyBytes = 1 << 20
+)
 
 type Server struct {
 	cfg                    config.Config
@@ -65,11 +74,7 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 	mux.HandleFunc("POST /auth/logout", srv.handleLogout)
 
 	userService := newUserService(dbc)
-	userPath, userHandler := nazobuv1connect.NewUserServiceHandler(userService)
-	mux.Handle(userPath, userHandler)
 	myPageService := newMyPageService(dbc)
-	myPagePath, myPageHandler := nazobuv1connect.NewMyPageServiceHandler(myPageService)
-	mux.Handle(myPagePath, myPageHandler)
 	discordClient := discord.NewClient(
 		srv.httpClient,
 		cfg.Discord.BotToken,
@@ -77,11 +82,8 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 		cfg.Discord.SpoilerCategoryID,
 	)
 	eventService := &eventService{db: dbc, q: queries.New(dbc), httpClient: srv.httpClient, spoilerChannelManager: discordClient}
-	eventPath, eventHandler := nazobuv1connect.NewEventServiceHandler(eventService)
-	mux.Handle(eventPath, eventHandler)
 	ticketService := newTicketServiceWithDiscord(dbc, discordClient)
-	ticketPath, ticketHandler := nazobuv1connect.NewTicketServiceHandler(ticketService)
-	mux.Handle(ticketPath, ticketHandler)
+	registerRPCHandlers(mux, userService, myPageService, eventService, ticketService)
 
 	oauthSrv := oauth.NewServer(dbc, srv.httpClient, cfg.FrontendURL, cfg.CookieSecure)
 	mux.HandleFunc("GET /.well-known/oauth-authorization-server", oauthSrv.HandleAuthorizationServerMetadata)
@@ -104,7 +106,7 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 
 	httpSrv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           withAccessLog(mux),
+		Handler:           newRootHandler(mux),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -136,4 +138,28 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 		}
 		return err
 	}
+}
+
+// registerRPCHandlers は Connect RPC の全サービスを mux に登録する。
+// connect は既定で gzip を受け付け、サイズは無制限。セッションの確認は展開の後（各メソッド内）なので、
+// 上限が無いと未ログインの小さなリクエストでメモリを使い切れてしまう。
+func registerRPCHandlers(
+	mux *http.ServeMux,
+	users nazobuv1connect.UserServiceHandler,
+	mypage nazobuv1connect.MyPageServiceHandler,
+	events nazobuv1connect.EventServiceHandler,
+	tickets nazobuv1connect.TicketServiceHandler,
+) {
+	readLimit := connect.WithReadMaxBytes(maxRPCMessageBytes)
+	mux.Handle(nazobuv1connect.NewUserServiceHandler(users, readLimit))
+	mux.Handle(nazobuv1connect.NewMyPageServiceHandler(mypage, readLimit))
+	mux.Handle(nazobuv1connect.NewEventServiceHandler(events, readLimit))
+	mux.Handle(nazobuv1connect.NewTicketServiceHandler(tickets, readLimit))
+}
+
+// newRootHandler は全経路に共通の処理を mux に被せる。
+// MaxBytesHandler はリクエストを複製して渡すので、内側に置くと mux が書き込む r.Pattern を
+// アクセスログから読めなくなる。必ず withAccessLog の外側に置く。
+func newRootHandler(mux *http.ServeMux) http.Handler {
+	return http.MaxBytesHandler(withAccessLog(mux), maxRequestBodyBytes)
 }
