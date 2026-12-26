@@ -20,7 +20,7 @@ func TestEnv(t *testing.T) {
 
 func TestLoadDefaults(t *testing.T) {
 	keys := []string{
-		"HTTP_ADDR", "FRONTEND_URL", "SCHEMA_PATH", "COOKIE_SECURE",
+		"HTTP_ADDR", "FRONTEND_URL", "SCHEMA_PATH", "COOKIE_SECURE", "LOG_FILE",
 		"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME",
 		"DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URL",
 		"DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID", "DISCORD_SPOILER_CATEGORY_ID",
@@ -42,6 +42,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.CookieSecure {
 		t.Errorf("CookieSecure はデフォルト false")
+	}
+	if cfg.LogFile != "" {
+		t.Errorf("LogFile はデフォルト空")
 	}
 	if cfg.DB.Host != "mysql" {
 		t.Errorf("DB.Host = %q", cfg.DB.Host)

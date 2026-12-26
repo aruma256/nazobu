@@ -7,6 +7,7 @@ type Config struct {
 	FrontendURL  string
 	SchemaPath   string
 	CookieSecure bool
+	LogFile      string
 	DB           DBConfig
 	Discord      DiscordConfig
 }
@@ -37,6 +38,7 @@ func Load() Config {
 		FrontendURL:  env("FRONTEND_URL", "http://localhost:3000"),
 		SchemaPath:   env("SCHEMA_PATH", "sql/schema.sql"),
 		CookieSecure: env("COOKIE_SECURE", "false") == "true",
+		LogFile:      env("LOG_FILE", ""),
 		DB: DBConfig{
 			Host:     env("DB_HOST", "mysql"),
 			Port:     env("DB_PORT", "3306"),

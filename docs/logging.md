@@ -20,3 +20,18 @@ backend に届いた `/healthz` 以外の全リクエストを、`msg` が `http
 - `path`: 未定義の経路と 404 では、任意の文字列が残らないよう省く。クエリは常に記録しない。
 - `user_id`: セッション・Bearer トークン・ログイン処理で特定できたユーザーの内部 UUID。特定できなければ省く。ログアウトと Discord の募集コマンドではユーザーを引かないため付かない。
 - `client_ip`: Cloudflare が付ける `CF-Connecting-IP` の値。ヘッダーが無いローカル開発では省く。`/discord/interactions` は Discord、`/mcp` は主に Claude のサーバの IP になり、利用者の IP ではない。
+
+## ファイルへの保存
+
+本番では `LOG_FILE` を設定し、サーバ（`start`）のログを標準エラーに加えて named volume `backend_logs` 上の `/var/log/nazobu/backend.log` にも書く。コンテナを作り直しても残る。未設定（ローカル開発の既定）なら標準エラーのみ。管理コマンドや `migrate` のログは、複数プロセスから同じファイルに書かないよう常に標準エラーのみ。
+
+- 毎日 0 時（UTC、日本時間 9 時）と 50MB 超過時に切り替え、古いファイルは gzip で圧縮する。
+- 切り替えから 90 日を過ぎたファイルは、次の切り替え時に削除する。大量アクセスでディスクを使い切らないよう、90 日以内でも 200 個を超えた分は古い順に消す。
+- ファイルを開けない場合は `log file disabled` の ERROR を残し、標準エラーだけで動作を続ける。
+
+NAS 上での参照例:
+
+```
+sudo docker compose -f compose.yaml -f compose.prod.yaml exec backend \
+  sh -c 'cd /var/log/nazobu && zcat -f backend* | grep "http request"'
+```

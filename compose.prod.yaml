@@ -33,6 +33,10 @@ services:
     environment:
       FRONTEND_URL: "https://nazobu.aruma256.dev"
       COOKIE_SECURE: "true"
+      LOG_FILE: /var/log/nazobu/backend.log
+    # コンテナを作り直してもログが残るよう、named volume に置く（docs/logging.md）。
+    volumes:
+      - backend_logs:/var/log/nazobu
     # Cloudflare Tunnel 経由で内部ネットワークから到達するためホスト公開しない。
     ports: !reset []
     restart: unless-stopped
@@ -57,3 +61,6 @@ services:
     networks:
       - edge
     restart: unless-stopped
+
+volumes:
+  backend_logs:
