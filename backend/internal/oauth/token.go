@@ -152,14 +152,20 @@ func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request)
 		writeTokenError(w, http.StatusInternalServerError, "server_error", "トークンの生成に失敗")
 		return
 	}
-	if err := s.q.RotateOAuthToken(ctx, queries.RotateOAuthTokenParams{
-		ID:                    row.ID,
-		AccessTokenHash:       hashToken(newAccessToken),
-		AccessTokenExpiresAt:  s.now().Add(accessTokenTTL),
-		RefreshTokenHash:      hashToken(newRefreshToken),
-		RefreshTokenExpiresAt: s.now().Add(refreshTokenTTL),
-	}); err != nil {
+	rotated, err := s.q.RotateOAuthToken(ctx, queries.RotateOAuthTokenParams{
+		ID:                        row.ID,
+		PresentedRefreshTokenHash: hashToken(refreshToken),
+		AccessTokenHash:           hashToken(newAccessToken),
+		AccessTokenExpiresAt:      s.now().Add(accessTokenTTL),
+		RefreshTokenHash:          hashToken(newRefreshToken),
+		RefreshTokenExpiresAt:     s.now().Add(refreshTokenTTL),
+	})
+	if err != nil {
 		writeTokenError(w, http.StatusInternalServerError, "server_error", "トークンの更新に失敗")
+		return
+	}
+	if rotated == 0 {
+		writeTokenError(w, http.StatusBadRequest, "invalid_grant", "refresh_token は使用済み")
 		return
 	}
 

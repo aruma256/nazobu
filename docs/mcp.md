@@ -75,7 +75,7 @@ Muse は CIMD に対応していないため、事前登録済みの client_id �
 - 認可コードは単回使用（5 分）。アクセストークン 1 時間 / リフレッシュトークン 30 日で、refresh のたびに両方ローテーション（OAuth 2.1 の public client 要件）
 - コード・トークンは sessions と同様 SHA-256 hash のみ DB 保存（`oauth_authorization_codes` / `oauth_tokens`）
 - redirect_uri は CIMD（または `staticClients`）の登録値と完全一致。例外としてループバック（`http://localhost` / `http://127.0.0.1`）のみ RFC 8252 7.3 に従い port を無視して比較する（Claude Code がセッションごとに ephemeral port を使うため）。同意画面ではループバック宛に警告を表示する
-- CIMD 取得は https のみ・プライベートアドレス拒否・64KB 上限・5 分キャッシュ
+- CIMD 取得は https のみ・プライベートアドレス拒否・リダイレクト非追従・64KB 上限・5 分キャッシュ
 - 認可レスポンス（成功・エラーとも）に issuer を示す `iss` を付ける（RFC 9207、mix-up attack 対策）。MCP 2026-07-28 でクライアント側の `iss` 検証が MUST になったため、メタデータでも `authorization_response_iss_parameter_supported: true` を広告する
 
 ## テスト

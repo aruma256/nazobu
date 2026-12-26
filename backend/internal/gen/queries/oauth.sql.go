@@ -188,7 +188,7 @@ func (q *Queries) GetOAuthTokenUserByAccessTokenHash(ctx context.Context, access
 	return i, err
 }
 
-const rotateOAuthToken = `-- name: RotateOAuthToken :exec
+const rotateOAuthToken = `-- name: RotateOAuthToken :execrows
 UPDATE oauth_tokens
 SET access_token_hash = ?,
     access_token_expires_at = ?,
@@ -196,23 +196,29 @@ SET access_token_hash = ?,
     refresh_token_expires_at = ?,
     updated_at = NOW(6)
 WHERE id = ?
+  AND refresh_token_hash = ?
 `
 
 type RotateOAuthTokenParams struct {
-	AccessTokenHash       string
-	AccessTokenExpiresAt  time.Time
-	RefreshTokenHash      string
-	RefreshTokenExpiresAt time.Time
-	ID                    string
+	AccessTokenHash           string
+	AccessTokenExpiresAt      time.Time
+	RefreshTokenHash          string
+	RefreshTokenExpiresAt     time.Time
+	ID                        string
+	PresentedRefreshTokenHash string
 }
 
-func (q *Queries) RotateOAuthToken(ctx context.Context, arg RotateOAuthTokenParams) error {
-	_, err := q.db.ExecContext(ctx, rotateOAuthToken,
+func (q *Queries) RotateOAuthToken(ctx context.Context, arg RotateOAuthTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, rotateOAuthToken,
 		arg.AccessTokenHash,
 		arg.AccessTokenExpiresAt,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
 		arg.ID,
+		arg.PresentedRefreshTokenHash,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

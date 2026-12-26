@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -419,5 +420,39 @@ func TestIntegrationOAuthExpiredTokens(t *testing.T) {
 	}
 	if _, err := q.GetOAuthTokenByRefreshTokenHash(ctx, hashToken(expiredRefresh)); !errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("期限切れ refresh token の行が削除されていない: %v", err)
+	}
+}
+
+func TestIntegrationOAuthRefreshOvertakenByAnotherRefresh(t *testing.T) {
+	e := newFlowEnv(t)
+	tok := e.exchangeCode(t, e.obtainCode(t, "state-overtaken"))
+	refreshToken, _ := tok["refresh_token"].(string)
+	form := url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {refreshToken},
+		"client_id":     {testClientID},
+	}
+
+	var overtaken atomic.Bool
+	var winnerStatus int
+	var winner map[string]any
+	e.srv.now = func() time.Time {
+		if overtaken.CompareAndSwap(false, true) {
+			resp, body := e.postToken(t, form)
+			winnerStatus, winner = resp.StatusCode, body
+		}
+		return time.Now()
+	}
+
+	resp, body := e.postToken(t, form)
+	if winnerStatus != http.StatusOK {
+		t.Fatalf("先に完了した refresh = %d %v, want 200", winnerStatus, winner)
+	}
+	if resp.StatusCode != http.StatusBadRequest || body["error"] != "invalid_grant" {
+		t.Errorf("追い越された refresh = %d %v, want 400 invalid_grant", resp.StatusCode, body)
+	}
+	accessToken, _ := winner["access_token"].(string)
+	if status, _ := e.bearerUserID(t, accessToken); status != http.StatusOK {
+		t.Errorf("先に発行されたアクセストークン = %d, want 200", status)
 	}
 }

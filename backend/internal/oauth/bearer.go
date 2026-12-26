@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -21,8 +22,13 @@ func (s *Server) RequireBearer(next http.Handler) http.Handler {
 			return
 		}
 		user, scope, err := s.lookupAccessToken(r.Context(), raw)
-		if err != nil {
+		if errors.Is(err, errInvalidAccessToken) {
 			s.writeUnauthorized(w, "invalid_token")
+			return
+		}
+		if err != nil {
+			slog.ErrorContext(r.Context(), "operation failed", "operation", "AuthenticateBearer", "stage", "lookup_token")
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server_error"})
 			return
 		}
 		ctx := auth.WithUser(r.Context(), user)

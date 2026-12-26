@@ -2,6 +2,7 @@ package oauth
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -249,5 +250,31 @@ func TestRedirectAuthorizeErrorIncludesIss(t *testing.T) {
 				t.Errorf("state = %q, want %q", q.Get("state"), tt.state)
 			}
 		})
+	}
+}
+
+func TestRequireBearerDatabaseFailureIsNotInvalidToken(t *testing.T) {
+	db, err := sql.Open("mysql", "unused@tcp(127.0.0.1:1)/unused")
+	if err != nil {
+		t.Fatalf("sql.Open: %v", err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatalf("db.Close: %v", err)
+	}
+	srv := NewServer(db, http.DefaultClient, testBaseURL, false)
+	h := srv.RequireBearer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("認証できていないのに後続のハンドラが呼ばれた")
+	}))
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+	req.Header.Set("Authorization", "Bearer some-token")
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", rec.Code)
+	}
+	if challenge := rec.Header().Get("WWW-Authenticate"); challenge != "" {
+		t.Errorf("WWW-Authenticate = %q, want 空", challenge)
 	}
 }

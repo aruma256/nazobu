@@ -73,7 +73,10 @@ func fetchClientMetadata(ctx context.Context, client *http.Client, clientID stri
 	}
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := client.Do(req)
+	// CIMD の仕様はリダイレクトの追従を禁じている。追従すると client_id の URL 検証も迂回される。
+	noRedirectClient := *client
+	noRedirectClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := noRedirectClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("CIMD の取得に失敗: %w", err)
 	}

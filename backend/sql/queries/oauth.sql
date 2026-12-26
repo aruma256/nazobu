@@ -31,14 +31,15 @@ SELECT id, user_id, client_id, scope, refresh_token_expires_at
 FROM oauth_tokens
 WHERE refresh_token_hash = ?;
 
--- name: RotateOAuthToken :exec
+-- name: RotateOAuthToken :execrows
 UPDATE oauth_tokens
-SET access_token_hash = ?,
-    access_token_expires_at = ?,
-    refresh_token_hash = ?,
-    refresh_token_expires_at = ?,
+SET access_token_hash = sqlc.arg('access_token_hash'),
+    access_token_expires_at = sqlc.arg('access_token_expires_at'),
+    refresh_token_hash = sqlc.arg('refresh_token_hash'),
+    refresh_token_expires_at = sqlc.arg('refresh_token_expires_at'),
     updated_at = NOW(6)
-WHERE id = ?;
+WHERE id = sqlc.arg('id')
+  AND refresh_token_hash = sqlc.arg('presented_refresh_token_hash');
 
 -- name: DeleteOAuthTokenByID :exec
 DELETE FROM oauth_tokens WHERE id = ?;

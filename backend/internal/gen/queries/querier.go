@@ -66,7 +66,7 @@ type Querier interface {
 	MarkTicketParticipantSettled(ctx context.Context, arg MarkTicketParticipantSettledParams) error
 	MarkTicketParticipantUnsettled(ctx context.Context, arg MarkTicketParticipantUnsettledParams) error
 	MarkTicketsDayBeforeNotified(ctx context.Context, arg MarkTicketsDayBeforeNotifiedParams) error
-	RotateOAuthToken(ctx context.Context, arg RotateOAuthTokenParams) error
+	RotateOAuthToken(ctx context.Context, arg RotateOAuthTokenParams) (int64, error)
 	SetEventDiscordSpoilerChannelID(ctx context.Context, arg SetEventDiscordSpoilerChannelIDParams) (int64, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) error
 	UpdateTicket(ctx context.Context, arg UpdateTicketParams) error

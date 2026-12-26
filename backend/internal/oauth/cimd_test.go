@@ -92,6 +92,25 @@ func TestFetchClientMetadata(t *testing.T) {
 		}
 	})
 
+	t.Run("リダイレクトは追わずに拒否", func(t *testing.T) {
+		redirectTargetHit := false
+		mux := http.NewServeMux()
+		mux.Handle("/meta", http.RedirectHandler("/internal", http.StatusFound))
+		mux.HandleFunc("/internal", func(w http.ResponseWriter, r *http.Request) {
+			redirectTargetHit = true
+			_, _ = w.Write([]byte(`{"redirect_uris": ["https://claude.ai/cb"]}`))
+		})
+		srv := httptest.NewServer(mux)
+		defer srv.Close()
+
+		if _, err := fetchClientMetadata(context.Background(), srv.Client(), srv.URL+"/meta"); err == nil {
+			t.Error("リダイレクト先の CIMD を受け入れている")
+		}
+		if redirectTargetHit {
+			t.Error("リダイレクト先にアクセスしている")
+		}
+	})
+
 	t.Run("JSON でないレスポンスは拒否", func(t *testing.T) {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte("<html>not json</html>"))
