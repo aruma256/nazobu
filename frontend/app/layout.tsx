@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Noto_Sans_JP } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegistrar } from "./_service-worker";
-import { THEME_INIT_SCRIPT } from "./_theme";
+import { THEME_INIT_SCRIPT, THEME_SURFACE_COLORS } from "./_theme";
 
 const notoSansJP = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
@@ -32,6 +32,10 @@ export default function RootLayout({
     <html
       lang="ja"
       className={`${notoSansJP.variable} ${geistMono.variable} h-full antialiased`}
+      style={{
+        "--theme-surface-light": THEME_SURFACE_COLORS.light,
+        "--theme-surface-dark": THEME_SURFACE_COLORS.dark,
+      } as React.CSSProperties}
       // data-theme はハイドレーション前に script が付ける
       suppressHydrationWarning
     >

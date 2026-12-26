@@ -2,7 +2,7 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "theme";
 
-export const THEME_COLORS: Record<Theme, string> = {
+export const THEME_SURFACE_COLORS: Record<Theme, string> = {
   light: "#ffffff",
   dark: "#1b1e21",
 };
@@ -19,6 +19,6 @@ export const THEME_INIT_SCRIPT = `(() => {
   document.documentElement.dataset.theme = theme;
   const meta = document.createElement("meta");
   meta.name = "theme-color";
-  meta.content = ${JSON.stringify(THEME_COLORS)}[theme];
+  meta.content = ${JSON.stringify(THEME_SURFACE_COLORS)}[theme];
   document.head.append(meta);
 })();`;

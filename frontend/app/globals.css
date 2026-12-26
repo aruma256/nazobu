@@ -8,7 +8,7 @@
 }
 
 @theme {
-  --color-white: light-dark(#fff, #1b1e21);
+  --color-white: light-dark(var(--theme-surface-light), var(--theme-surface-dark));
 
   --color-zinc-50: light-dark(oklch(98.5% 0 none), #121416);
   --color-zinc-100: light-dark(oklch(96.7% 0.001 286.375), #272b2f);

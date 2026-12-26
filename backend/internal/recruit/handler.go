@@ -151,22 +151,36 @@ func (h *Handler) create(ctx context.Context, subject, rawMessage string) discor
 	return discord.EphemeralMessage("募集を投稿しました: " + h.poster.MessageURL(h.channelID, messageID))
 }
 
-func (h *Handler) createAndPost(ctx context.Context, recruitmentID, subject, message string) (string, error) {
+func (h *Handler) commitAfterDiscord(ctx context.Context, save func(q *queries.Queries) error, callDiscord func() error) error {
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := h.q.WithTx(tx).CreateRecruitment(ctx, queries.CreateRecruitmentParams{
-		ID: recruitmentID, Message: message, CreatedBySubject: subject,
-	}); err != nil {
-		return "", err
+	if err := save(h.q.WithTx(tx)); err != nil {
+		return err
 	}
-	messageID, err := h.poster.SendMessageWithButtons(ctx, h.channelID, formatCard(message, subject, nil), cardButtons(recruitmentID)...)
-	if err != nil {
-		return "", fmt.Errorf("%w: %w", errPostFailed, err)
+	if err := callDiscord(); err != nil {
+		return err
 	}
-	return messageID, tx.Commit()
+	return tx.Commit()
+}
+
+func (h *Handler) createAndPost(ctx context.Context, recruitmentID, subject, message string) (string, error) {
+	var messageID string
+	err := h.commitAfterDiscord(ctx, func(q *queries.Queries) error {
+		return q.CreateRecruitment(ctx, queries.CreateRecruitmentParams{
+			ID: recruitmentID, Message: message, CreatedBySubject: subject,
+		})
+	}, func() error {
+		var err error
+		messageID, err = h.poster.SendMessageWithButtons(ctx, h.channelID, formatCard(message, subject, nil), cardButtons(recruitmentID)...)
+		if err != nil {
+			return fmt.Errorf("%w: %w", errPostFailed, err)
+		}
+		return nil
+	})
+	return messageID, err
 }
 
 func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) discord.InteractionResponse {
@@ -271,31 +285,22 @@ func (h *Handler) delete(ctx context.Context, recruitmentID, subject, channelID,
 }
 
 func (h *Handler) deleteWithCard(ctx context.Context, recruitmentID, subject, channelID, messageID string) error {
-	tx, err := h.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := h.q.WithTx(tx)
-
-	recruitment, err := q.GetRecruitmentForUpdate(ctx, recruitmentID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return errRecruitmentNotFound
-	}
-	if err != nil {
-		return err
-	}
-	if recruitment.CreatedBySubject != subject {
-		return errNotOwner
-	}
-	if err := q.DeleteRecruitmentParticipants(ctx, recruitmentID); err != nil {
-		return err
-	}
-	if err := q.DeleteRecruitment(ctx, recruitmentID); err != nil {
-		return err
-	}
-	if err := h.poster.DeleteMessage(ctx, channelID, messageID); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return h.commitAfterDiscord(ctx, func(q *queries.Queries) error {
+		recruitment, err := q.GetRecruitmentForUpdate(ctx, recruitmentID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errRecruitmentNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if recruitment.CreatedBySubject != subject {
+			return errNotOwner
+		}
+		if err := q.DeleteRecruitmentParticipants(ctx, recruitmentID); err != nil {
+			return err
+		}
+		return q.DeleteRecruitment(ctx, recruitmentID)
+	}, func() error {
+		return h.poster.DeleteMessage(ctx, channelID, messageID)
+	})
 }

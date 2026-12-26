@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { THEME_COLORS, THEME_STORAGE_KEY, type Theme } from "@/app/_theme";
+import { THEME_SURFACE_COLORS, THEME_STORAGE_KEY, type Theme } from "@/app/_theme";
 
 function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -24,7 +24,7 @@ function toggleTheme() {
     document.documentElement.dataset.theme = next;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", THEME_COLORS[next]);
+      ?.setAttribute("content", THEME_SURFACE_COLORS[next]);
   };
   if ("startViewTransition" in document) {
     document.startViewTransition(apply);
