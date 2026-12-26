@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -833,5 +835,75 @@ func TestIntegrationTicketResponseConsistency(t *testing.T) {
 	}
 	if got := len(getEventRes.Msg.Event.Tickets); got != 2 {
 		t.Errorf("GetEvent の tickets = %d 件, want 2", got)
+	}
+}
+
+type stubTransport func(*http.Request) (*http.Response, error)
+
+func (f stubTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestIntegrationUpdateTicketWithEventImageURL(t *testing.T) {
+	db := testdb.OpenTruncated(t)
+	ctx := context.Background()
+	svc := newTicketService(db)
+	ogFetchFails := false
+	svc.httpClient = &http.Client{Transport: stubTransport(func(r *http.Request) (*http.Response, error) {
+		if ogFetchFails {
+			return nil, errors.New("取得失敗")
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"text/html"}},
+			Body:       io.NopCloser(strings.NewReader(`<meta property="og:image" content="/cover.png">`)),
+			Request:    r,
+		}, nil
+	})}
+
+	adminID := createTestUser(t, db, "admin-user", auth.RoleAdmin)
+	const eventURL = "https://realdgame.jp/event"
+	createReq := connect.NewRequest(&nazobuv1.CreateTicketWithEventRequest{
+		EventTitle:                   "公演",
+		EventUrl:                     eventURL,
+		EventExpectedDurationMinutes: 120,
+		StartAt:                      "2026-08-01T14:00:00+09:00",
+		MaxParticipants:              1,
+		ParticipantUserIds:           []string{adminID},
+	})
+	setSessionCookie(t, db, createReq, adminID)
+	created, err := svc.CreateTicketWithEvent(ctx, createReq)
+	if err != nil {
+		t.Fatalf("CreateTicketWithEvent に失敗: %v", err)
+	}
+	const imageURL = "https://realdgame.jp/cover.png"
+	if got := created.Msg.GetTicket().GetEventImageUrl(); got != imageURL {
+		t.Fatalf("登録時の event_image_url = %q, want %q", got, imageURL)
+	}
+
+	ogFetchFails = true
+	for _, c := range []struct {
+		name, url, want string
+	}{
+		{"URL が同じなら取得に失敗しても画像を維持する", eventURL, imageURL},
+		{"URL を変えて取得に失敗したら前の公演の画像は残さない", "https://realdgame.jp/other", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			req := connect.NewRequest(&nazobuv1.UpdateTicketWithEventRequest{
+				TicketId:                     created.Msg.GetTicket().GetId(),
+				EventTitle:                   "公演",
+				EventUrl:                     c.url,
+				EventExpectedDurationMinutes: 120,
+				StartAt:                      "2026-08-01T14:00:00+09:00",
+				MaxParticipants:              1,
+				PurchasedByUserId:            adminID,
+			})
+			setSessionCookie(t, db, req, adminID)
+			res, err := svc.UpdateTicketWithEvent(ctx, req)
+			if err != nil {
+				t.Fatalf("UpdateTicketWithEvent に失敗: %v", err)
+			}
+			if got := res.Msg.GetTicket().GetEventImageUrl(); got != c.want {
+				t.Errorf("event_image_url = %q, want %q", got, c.want)
+			}
+		})
 	}
 }

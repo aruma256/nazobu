@@ -478,6 +478,9 @@ func (s *ticketService) UpdateTicketWithEvent(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
+	if !event.imageURL.Valid && event.url == existing.EventUrl {
+		event.imageURL = existing.EventImageUrl
+	}
 
 	meetingPlace := strings.TrimSpace(msg.GetMeetingPlace())
 	purchasedBy := strings.TrimSpace(msg.GetPurchasedByUserId())
