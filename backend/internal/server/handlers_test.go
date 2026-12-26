@@ -155,9 +155,8 @@ func startLogin(t *testing.T, srv *Server, target string) *http.Response {
 	return rec.Result()
 }
 
-func newCallbackRequest(srv *Server, query url.Values, cookies ...*http.Cookie) *http.Request {
-	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, srv.httpClient)
-	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/auth/discord/callback?"+query.Encode(), nil)
+func newCallbackRequest(query url.Values, cookies ...*http.Cookie) *http.Request {
+	req := httptest.NewRequest(http.MethodGet, "/auth/discord/callback?"+query.Encode(), nil)
 	for _, c := range cookies {
 		req.AddCookie(c)
 	}
@@ -168,7 +167,7 @@ func finishLogin(t *testing.T, srv *Server, login *http.Response) *http.Response
 	t.Helper()
 	query := url.Values{"state": {findCookie(login, stateCookieName).Value}, "code": {"discord-code"}}
 	rec := httptest.NewRecorder()
-	srv.handleDiscordCallback(rec, newCallbackRequest(srv, query, login.Cookies()...))
+	srv.handleDiscordCallback(rec, newCallbackRequest(query, login.Cookies()...))
 	return rec.Result()
 }
 
@@ -275,7 +274,7 @@ func TestHandleDiscordCallbackBadRequest(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			srv.handleDiscordCallback(rec, newCallbackRequest(srv, tt.query, tt.cookies...))
+			srv.handleDiscordCallback(rec, newCallbackRequest(tt.query, tt.cookies...))
 			if rec.Code != http.StatusBadRequest {
 				t.Errorf("status = %d, want 400", rec.Code)
 			}

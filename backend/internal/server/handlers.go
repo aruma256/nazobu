@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -96,7 +97,8 @@ func (s *Server) handleDiscordCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := s.discordOAuth.Exchange(ctx, code, oauth2.VerifierOption(pkceCookie.Value))
+	exchangeCtx := context.WithValue(ctx, oauth2.HTTPClient, s.httpClient)
+	token, err := s.discordOAuth.Exchange(exchangeCtx, code, oauth2.VerifierOption(pkceCookie.Value))
 	if err != nil {
 		slog.ErrorContext(r.Context(), "login failed", "stage", "exchange_token")
 		http.Error(w, "token exchange 失敗: "+err.Error(), http.StatusBadGateway)
