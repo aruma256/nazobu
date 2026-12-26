@@ -5,10 +5,10 @@ package nazobu.v1;
 option go_package = "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1;nazobuv1";
 
 service UserService {
-  // GetMe は cookie session から現在の user を返す。未ログインなら unauthenticated。
+  // 未ログインなら unauthenticated。
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
-  // RegisterUser は Discord ユーザーを事前登録する。登録済みのユーザーのみログインできる。admin のみ。
+  // Discord ユーザーを事前登録する。登録済みのユーザーのみログインできる。admin のみ。
   // 登録済みなら already_exists を返し、既存ユーザーは更新しない。
   rpc RegisterUser(RegisterUserRequest) returns (RegisterUserResponse);
 }
@@ -25,9 +25,9 @@ message GetMeResponse {
   reserved 2, 5;
   reserved "username";
   string id = 1;
-  // 表示名（NOT NULL）。IdP 側で空のときはハンドル名等にフォールバックして埋める。
+  // 空にならない。IdP 側で空のときはハンドル名等で埋める。
   string display_name = 3;
-  // avatar URL は未設定なら空文字列。
+  // 空文字なら未設定。
   string avatar_url = 4;
   Role role = 6;
 }
@@ -35,7 +35,7 @@ message GetMeResponse {
 message ListUsersRequest {}
 
 message ListUsersResponse {
-  // users は display_name 昇順。
+  // display_name 昇順。
   repeated User users = 1;
 }
 

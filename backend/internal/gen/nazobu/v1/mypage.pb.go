@@ -263,9 +263,8 @@ func (x *ListMyUpcomingTicketsResponse) GetTickets() []*Ticket {
 
 type ListMonthlyTicketsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// JST での年。
-	Year int32 `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`
-	// JST での月（1〜12）。
+	Year  int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`
+	// 1〜12。
 	Month         int32 `protobuf:"varint,2,opt,name=month,proto3" json:"month,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -317,11 +316,10 @@ func (x *ListMonthlyTicketsRequest) GetMonth() int32 {
 
 type ListMonthlyTicketsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 指定月（または既定の前月）に start_at がある自分の ticket（start_at 昇順）。
+	// start_at 昇順。
 	Monthly []*MonthlyTicket `protobuf:"bytes,1,rep,name=monthly,proto3" json:"monthly,omitempty"`
-	// 実際に返した年（既定値リクエスト時はサーバが決定した前月の年）。
-	Year int32 `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`
-	// 実際に返した月。
+	// 実際に返した年月。
+	Year          int32 `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`
 	Month         int32 `protobuf:"varint,3,opt,name=month,proto3" json:"month,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -384,7 +382,7 @@ type MonthlyTicket struct {
 	EventTitle string                 `protobuf:"bytes,2,opt,name=event_title,json=eventTitle,proto3" json:"event_title,omitempty"`
 	// 開演日時（RFC3339, JST）。
 	StartAt string `protobuf:"bytes,3,opt,name=start_at,json=startAt,proto3" json:"start_at,omitempty"`
-	// 自分の精算が完了しているか。自分が立て替えた ticket は常に true 扱い。
+	// 自分が立て替えた ticket は常に true。
 	Settled       bool `protobuf:"varint,4,opt,name=settled,proto3" json:"settled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

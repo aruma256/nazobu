@@ -6,39 +6,33 @@ option go_package = "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1;n
 
 service TicketService {
   rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
-  // GetTicket は 1 件の ticket を詳細表示用の形（参加者の精算状況を含む）で返す。
   rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
-  // CreateTicket は新規 ticket を 1 件登録する。参加者も同時に登録する。ログインユーザーなら誰でも実行でき、立替者は実行者になる。
+  // ログインユーザーなら誰でも実行でき、立替者は実行者になる。
   rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse);
-  // CreateTicketWithEvent は event と ticket を 1 トランザクションで同時登録する。
+  // event と ticket を同時に登録する。
   // ログインユーザーなら誰でも実行でき、立替者は実行者になる。
   rpc CreateTicketWithEvent(CreateTicketWithEventRequest) returns (CreateTicketWithEventResponse);
-  // UpdateTicketWithEvent は ticket と紐づく event を 1 トランザクションで同時更新する。
-  // admin もしくは立替者のみ実行可能（event 編集権限は立替者にも開放）。
+  // ticket と紐づく event を同時に更新する。admin もしくは立替者のみ実行可能。
   // 同 event に他の ticket がある場合、event の更新内容はそれら全てに波及する。
   rpc UpdateTicketWithEvent(UpdateTicketWithEventRequest) returns (UpdateTicketWithEventResponse);
-  // AddTicketParticipants は ticket の参加者を 1 人以上追加する。
   // admin もしくは立替者のみ実行可能。既に存在する user_id は無視する。
   // 追加によって max_participants を超える場合は失敗する。
   rpc AddTicketParticipants(AddTicketParticipantsRequest) returns (AddTicketParticipantsResponse);
-  // RemoveTicketParticipant は ticket の参加者を 1 人削除する。
   // admin もしくは立替者のみ実行可能。立替者本人は削除できない。
   rpc RemoveTicketParticipant(RemoveTicketParticipantRequest) returns (RemoveTicketParticipantResponse);
-  // UpdateTicketParticipantSettlement は参加者の精算状態を切り替える。
   // admin もしくは立替者のみ実行可能。立替者本人に対しては実行不可。
   rpc UpdateTicketParticipantSettlement(UpdateTicketParticipantSettlementRequest) returns (UpdateTicketParticipantSettlementResponse);
-  // GrantTicketSpoilerChannelAccess は event の Discord ネタバレチャンネルを必要に応じて作成し、
+  // event の Discord ネタバレチャンネルを必要に応じて作成し、
   // 指定 ticket の現在の参加者へ閲覧権限を追加付与する。admin のみ実行可能。
   rpc GrantTicketSpoilerChannelAccess(GrantTicketSpoilerChannelAccessRequest) returns (GrantTicketSpoilerChannelAccessResponse);
-  // DeleteTicket は ticket を完全削除する。admin もしくは立替者のみ。参加・精算情報も削除する。
+  // admin もしくは立替者のみ。参加・精算情報も削除する。
   rpc DeleteTicket(DeleteTicketRequest) returns (DeleteTicketResponse);
-
 }
 
 message ListTicketsRequest {}
 
 message ListTicketsResponse {
-  // tickets は start_at 降順 / id 昇順。
+  // start_at 降順 / id 昇順。
   repeated Ticket tickets = 1;
 }
 
@@ -50,16 +44,16 @@ message Ticket {
   reserved "attended_on";
   // 一人あたりの精算額（円）。
   int32 price_per_person = 5;
-  // 集合日時（RFC3339, JST オフセット +09:00。集合時刻が決まっていない場合は空文字）。
+  // 集合日時（RFC3339, JST。空文字なら未設定）。
   string meeting_at = 6;
-  // 集合場所（空文字なら未設定）。
+  // 空文字なら未設定。
   string meeting_place = 7;
   string purchaser_name = 8;
   // 参加者の表示名（created_at 昇順）。立替者も参加者なら含む。
   repeated string participant_names = 9;
-  // 公演の URL（任意。空文字なら未設定）。
+  // 空文字なら未設定。
   string event_url = 10;
-  // 開演日時（RFC3339, JST オフセット +09:00）。
+  // 開演日時（RFC3339, JST）。
   string start_at = 11;
   // このチケット 1 枚で参加できる最大人数。1 以上。
   int32 max_participants = 12;
@@ -84,9 +78,9 @@ message GetTicketRequest {
 
 message GetTicketResponse {
   Ticket ticket = 1;
-  // ticket の参加者一覧。created_at 昇順。
+  // created_at 昇順。
   repeated TicketParticipant participants = 2;
-  // 現在ログイン中の user が編集権限を持つか（admin もしくは立替者）。
+  // 実行者が admin もしくは立替者か。
   bool can_edit = 3;
   // Discord ネタバレチャンネル。未作成または Discord 設定が無い場合は空文字。
   string discord_spoiler_channel_url = 4;
@@ -95,7 +89,7 @@ message GetTicketResponse {
 message TicketParticipant {
   string user_id = 1;
   string name = 2;
-  // 自分の精算が完了しているか。立替者本人なら常に true。
+  // 立替者本人なら常に true。
   bool settled = 3;
   // 立替者は精算操作の対象外、また削除もできない。
   bool is_purchaser = 4;
@@ -107,20 +101,20 @@ message CreateTicketRequest {
   reserved "attended_on";
   // 一人あたりの精算額（円、0 以上）。
   int32 price_per_person = 3;
-  // 集合日時（RFC3339, JST。集合時刻が決まっていない場合は空文字）。
+  // 集合日時（RFC3339, JST。空文字なら未設定）。
   string meeting_at = 4;
-  // 集合場所（空文字なら未設定）。
+  // 空文字なら未設定。
   string meeting_place = 5;
   // 参加者の user id。立替者（= ログイン中の user）を含めても構わない。1 件以上。
   repeated string participant_user_ids = 6;
   // 開演日時（RFC3339, JST）。
   string start_at = 7;
-  // このチケット 1 枚で参加できる最大人数。新規登録では必須・1 以上。
-  // participant_user_ids の件数 + unregistered_participants_count 以上である必要がある。
+  // このチケット 1 枚で参加できる最大人数。1 以上、
+  // participant_user_ids の件数 + unregistered_participants_count 以上。
   int32 max_participants = 8;
   // 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
   int32 unregistered_participants_count = 9;
-  // チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+  // 空文字なら未設定。2000 文字以内。
   string memo = 10;
 }
 
@@ -145,7 +139,7 @@ message CreateTicketWithEventRequest {
   string start_at = 8;
   // 集合日時（RFC3339, JST。空文字なら未設定）。
   string meeting_at = 9;
-  // 集合場所（空文字なら未設定）。
+  // 空文字なら未設定。
   string meeting_place = 10;
   // 参加者の user id。1 件以上。
   repeated string participant_user_ids = 11;
@@ -154,7 +148,7 @@ message CreateTicketWithEventRequest {
   int32 max_participants = 12;
   // 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
   int32 unregistered_participants_count = 13;
-  // チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+  // 空文字なら未設定。2000 文字以内。
   string memo = 14;
 }
 
@@ -174,17 +168,17 @@ message UpdateTicketWithEventRequest {
   int32 price_per_person = 8;
   // 集合日時（RFC3339, JST。空文字なら未設定）。
   string meeting_at = 9;
-  // 集合場所（空文字なら未設定）。
+  // 空文字なら未設定。
   string meeting_place = 10;
   // 開演日時（RFC3339, JST）。
   string start_at = 11;
   // 立替者の user id。ticket の参加者のいずれかを指定する。
   string purchased_by_user_id = 12;
-  // 1 以上、現在の参加者数 + unregistered_participants_count 以上である必要がある。
+  // 1 以上、現在の参加者数 + unregistered_participants_count 以上。
   int32 max_participants = 13;
   // 本サービスに未登録の同行者の人数。0 以上（省略時 0）。
   int32 unregistered_participants_count = 14;
-  // チケットの共有メモ（空文字なら未設定）。2000 文字以内。
+  // 空文字なら未設定。2000 文字以内。
   string memo = 15;
 }
 
@@ -210,7 +204,6 @@ message RemoveTicketParticipantResponse {}
 message UpdateTicketParticipantSettlementRequest {
   string ticket_id = 1;
   string user_id = 2;
-  // true = 精算済みにする、false = 未精算に戻す。
   bool settled = 3;
 }
 

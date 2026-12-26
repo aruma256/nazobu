@@ -35,14 +35,14 @@ export type GetMeResponse = Message<"nazobu.v1.GetMeResponse"> & {
   id: string;
 
   /**
-   * 表示名（NOT NULL）。IdP 側で空のときはハンドル名等にフォールバックして埋める。
+   * 空にならない。IdP 側で空のときはハンドル名等で埋める。
    *
    * @generated from field: string display_name = 3;
    */
   displayName: string;
 
   /**
-   * avatar URL は未設定なら空文字列。
+   * 空文字なら未設定。
    *
    * @generated from field: string avatar_url = 4;
    */
@@ -79,7 +79,7 @@ export const ListUsersRequestSchema: GenMessage<ListUsersRequest> = /*@__PURE__*
  */
 export type ListUsersResponse = Message<"nazobu.v1.ListUsersResponse"> & {
   /**
-   * users は display_name 昇順。
+   * display_name 昇順。
    *
    * @generated from field: repeated nazobu.v1.User users = 1;
    */
@@ -189,7 +189,7 @@ export const RoleSchema: GenEnum<Role> = /*@__PURE__*/
  */
 export const UserService: GenService<{
   /**
-   * GetMe は cookie session から現在の user を返す。未ログインなら unauthenticated。
+   * 未ログインなら unauthenticated。
    *
    * @generated from rpc nazobu.v1.UserService.GetMe
    */
@@ -207,7 +207,7 @@ export const UserService: GenService<{
     output: typeof ListUsersResponseSchema;
   },
   /**
-   * RegisterUser は Discord ユーザーを事前登録する。登録済みのユーザーのみログインできる。admin のみ。
+   * Discord ユーザーを事前登録する。登録済みのユーザーのみログインできる。admin のみ。
    * 登録済みなら already_exists を返し、既存ユーザーは更新しない。
    *
    * @generated from rpc nazobu.v1.UserService.RegisterUser

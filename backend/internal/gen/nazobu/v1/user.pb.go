@@ -109,9 +109,9 @@ func (*GetMeRequest) Descriptor() ([]byte, []int) {
 type GetMeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// 表示名（NOT NULL）。IdP 側で空のときはハンドル名等にフォールバックして埋める。
+	// 空にならない。IdP 側で空のときはハンドル名等で埋める。
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// avatar URL は未設定なら空文字列。
+	// 空文字なら未設定。
 	AvatarUrl     string `protobuf:"bytes,4,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
 	Role          Role   `protobuf:"varint,6,opt,name=role,proto3,enum=nazobu.v1.Role" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -214,7 +214,7 @@ func (*ListUsersRequest) Descriptor() ([]byte, []int) {
 
 type ListUsersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// users は display_name 昇順。
+	// display_name 昇順。
 	Users         []*User `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -15,26 +15,16 @@
 - 解決 / 失敗のような成否は **管理しない**（仕様）
 
 ### ダークモード
-- ヘッダーの `ThemeToggle` で切り替える。選択は `localStorage`（キー `theme`）に保存し、`<html data-theme>` に反映する。保存した選択がなければ、読み込み時の OS の設定に合わせる
-- 色は `globals.css` の `@theme` で Tailwind のパレットを `light-dark(ライト, ダーク)` に上書きしている。ダークでは明暗が反転するので、画面側は通常どおり `bg-white` / `text-zinc-900` などを書けばよく、`dark:` で色を書き分けない
+- ヘッダーの `ThemeToggle` で切り替える。保存した選択がなければ OS の設定に合わせる
+- `globals.css` の `@theme` で Tailwind のパレットを `light-dark(ライト, ダーク)` に上書きしている。画面側は通常どおり `bg-white` / `text-zinc-900` などを書き、`dark:` で色を書き分けない
 - 上書きしていない段階の色を新しく使うときは、`globals.css` にダークの値も足す
 
 ### タイポグラフィ
-- 本文: Noto Sans JP（`next/font/google`、`preload: false`）。Tailwind の既定フォント（`--font-sans`）に割り当て済み
+- 本文: Noto Sans JP（`next/font/google`）
 - 数字・日付・金額: Geist Mono（`--font-mono`）+ `tabular-nums` で桁ズレ防止
 
 ### 共通 UI 部品
-`app/_components.tsx` に共通部品を集約：
-
-| 部品 | 用途 |
-|---|---|
-| `AppHeader` / `PageShell` / `Section` / `SectionTitle` | レイアウト骨格 |
-| `PrimaryButton` | 深緑塗りボタン |
-| `ThemeToggle`（`app/_theme_toggle.tsx`） | ライト / ダークの切り替え |
-| `Badge`（`settled` / `unsettled` / `muted`） | ステータス表示 |
-| `Mono` | 数字・日付用の等幅 + tabular-nums |
-| `TicketCard` / `EventCover` | チケット 1 枚分のカード / 公演の OG 画像 |
-| `UnsettledBanner` | 未精算・未回収があるときのダッシュボードへの導線 |
+レイアウト骨格・ボタン・バッジ・カードなどは `app/_components.tsx` に集約している。新しく作る前にここを見る。
 
 ### Tailwind 運用
 - スタイルの再利用は **React コンポーネント抽出を第一手段**にする（`@apply` でクラスを増やす方針は取らない）

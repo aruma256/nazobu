@@ -1,6 +1,5 @@
 #!/bin/sh
-# nazobu を NAS 上で再デプロイする。
-# Synology host には git が入っていないため、git pull は alpine/git コンテナで実行する。
+# Synology のホストには git が入っていないため、コンテナで pull する
 set -e
 cd /volume1/docker/nazobu
 
@@ -10,9 +9,7 @@ sudo docker run --rm \
   mirror.gcr.io/alpine/git \
   -c safe.directory=/repo pull origin main
 
-# 停止しているサービスがあれば起動 / compose 設定やイメージタグが変わっていれば反映（初回・cloudflared 等向け）。
-# compose のイメージタグはすべてバージョン固定なので、タグが書き換わっていれば未取得のイメージとしてここで pull される。
 sudo docker compose -f compose.yaml -f compose.prod.yaml up -d
 
-# backend / frontend は bind mount のソースが更新されているので強制再作成して再ビルド
+# bind mount したソースの変更は up -d では検知されない
 sudo docker compose -f compose.yaml -f compose.prod.yaml up -d --force-recreate --no-deps backend frontend

@@ -30,7 +30,7 @@ export const ListEventsRequestSchema: GenMessage<ListEventsRequest> = /*@__PURE_
  */
 export type ListEventsResponse = Message<"nazobu.v1.ListEventsResponse"> & {
   /**
-   * events は created_at 降順。
+   * created_at 降順。
    *
    * @generated from field: repeated nazobu.v1.Event events = 1;
    */
@@ -64,7 +64,7 @@ export type Event = Message<"nazobu.v1.Event"> & {
   url: string;
 
   /**
-   * 紐づく ticket（start_at 降順）。
+   * start_at 降順。
    *
    * @generated from field: repeated nazobu.v1.EventTicket tickets = 4;
    */
@@ -328,7 +328,7 @@ export const EventService: GenService<{
     output: typeof GetEventResponseSchema;
   },
   /**
-   * LinkEventSpoilerChannel は既存の Discord チャンネルを未紐づけの公演に紐づける。admin のみ。
+   * 既存の Discord チャンネルを未紐づけの公演に紐づける。admin のみ。
    *
    * @generated from rpc nazobu.v1.EventService.LinkEventSpoilerChannel
    */
@@ -338,7 +338,7 @@ export const EventService: GenService<{
     output: typeof LinkEventSpoilerChannelResponseSchema;
   },
   /**
-   * JoinEventSpoilerChannel は紐づけ済みチャンネルの閲覧権限を本人に付与する。
+   * 紐づけ済みチャンネルの閲覧権限を本人に付与する。
    *
    * @generated from rpc nazobu.v1.EventService.JoinEventSpoilerChannel
    */
@@ -348,7 +348,7 @@ export const EventService: GenService<{
     output: typeof JoinEventSpoilerChannelResponseSchema;
   },
   /**
-   * DeleteEvent は event を完全削除する。admin のみ。チケットが残っている場合は削除不可。
+   * admin のみ。チケットが残っている場合は削除不可。
    *
    * @generated from rpc nazobu.v1.EventService.DeleteEvent
    */
