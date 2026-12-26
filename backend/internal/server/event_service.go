@@ -29,11 +29,10 @@ type eventService struct {
 	spoilerChannelManager existingDiscordChannelManager
 	db                    *sql.DB
 	q                     *queries.Queries
-	httpClient            *http.Client
 }
 
 func newEventService(db *sql.DB) nazobuv1connect.EventServiceHandler {
-	return &eventService{db: db, q: queries.New(db), httpClient: http.DefaultClient}
+	return &eventService{db: db, q: queries.New(db)}
 }
 
 const (

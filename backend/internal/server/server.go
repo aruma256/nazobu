@@ -78,7 +78,7 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 		cfg.Discord.GuildID,
 		cfg.Discord.SpoilerCategoryID,
 	)
-	eventService := &eventService{db: dbc, q: queries.New(dbc), httpClient: srv.httpClient, spoilerChannelManager: discordClient}
+	eventService := &eventService{db: dbc, q: queries.New(dbc), spoilerChannelManager: discordClient}
 	ticketService := newTicketServiceWithDiscord(dbc, discordClient)
 	registerRPCHandlers(mux, userService, myPageService, eventService, ticketService)
 

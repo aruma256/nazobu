@@ -13,6 +13,8 @@ import (
 	"github.com/aruma256/nazobu/backend/internal/oauth"
 )
 
+var errWriteScopeRequired = errors.New("このアクセストークンには write スコープがありません。コネクタを一度削除して接続し直し、書き込みを許可してください")
+
 func newMCPHandler(
 	mypage nazobuv1connect.MyPageServiceHandler,
 	tickets nazobuv1connect.TicketServiceHandler,
@@ -253,7 +255,7 @@ func registerUserTool(users nazobuv1connect.UserServiceHandler) mcp.ToolHandlerF
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in registerUserInput) (*mcp.CallToolResult, registerUserOutput, error) {
 		var out registerUserOutput
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, out, errors.New("このアクセストークンには write スコープがありません。コネクタを再接続して書き込みを許可してください")
+			return nil, out, errWriteScopeRequired
 		}
 		res, err := users.RegisterUser(ctx, connect.NewRequest(&nazobuv1.RegisterUserRequest{
 			DiscordUserId: in.DiscordUserID,
@@ -298,7 +300,7 @@ func createTicketWithEventTool(tickets nazobuv1connect.TicketServiceHandler) mcp
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in createTicketWithEventInput) (*mcp.CallToolResult, createTicketWithEventOutput, error) {
 		var out createTicketWithEventOutput
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, out, errors.New("このアクセストークンには write スコープが無い。Claude のコネクタを一度削除して接続し直し、書き込みを許可してほしい")
+			return nil, out, errWriteScopeRequired
 		}
 		res, err := tickets.CreateTicketWithEvent(ctx, connect.NewRequest(&nazobuv1.CreateTicketWithEventRequest{
 			EventTitle:                      in.EventTitle,
@@ -350,7 +352,7 @@ func createTicketTool(tickets nazobuv1connect.TicketServiceHandler) mcp.ToolHand
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in createTicketInput) (*mcp.CallToolResult, createTicketOutput, error) {
 		var out createTicketOutput
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, out, errors.New("このアクセストークンには write スコープが無い。Claude のコネクタを一度削除して接続し直し、書き込みを許可してほしい")
+			return nil, out, errWriteScopeRequired
 		}
 		res, err := tickets.CreateTicket(ctx, connect.NewRequest(&nazobuv1.CreateTicketRequest{
 			EventId:                       in.EventID,
@@ -426,7 +428,7 @@ func updateTicketWithEventTool(tickets nazobuv1connect.TicketServiceHandler, eve
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in updateTicketWithEventInput) (*mcp.CallToolResult, updateTicketWithEventOutput, error) {
 		var out updateTicketWithEventOutput
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, out, errors.New("このアクセストークンには write スコープが無い。Claude のコネクタを一度削除して接続し直し、書き込みを許可してほしい")
+			return nil, out, errWriteScopeRequired
 		}
 
 		cur, err := tickets.GetTicket(ctx, connect.NewRequest(&nazobuv1.GetTicketRequest{
@@ -485,7 +487,7 @@ type deleteTicketInput struct {
 func deleteTicketTool(service nazobuv1connect.TicketServiceHandler) mcp.ToolHandlerFor[deleteTicketInput, struct{}] {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in deleteTicketInput) (*mcp.CallToolResult, struct{}, error) {
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, struct{}{}, errors.New("このアクセストークンには write スコープがありません。コネクタを再接続して書き込みを許可してください")
+			return nil, struct{}{}, errWriteScopeRequired
 		}
 		_, err := service.DeleteTicket(ctx, connect.NewRequest(&nazobuv1.DeleteTicketRequest{TicketId: in.TicketID}))
 		return nil, struct{}{}, err
@@ -499,7 +501,7 @@ type deleteEventInput struct {
 func deleteEventTool(service nazobuv1connect.EventServiceHandler) mcp.ToolHandlerFor[deleteEventInput, struct{}] {
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in deleteEventInput) (*mcp.CallToolResult, struct{}, error) {
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, struct{}{}, errors.New("このアクセストークンには write スコープがありません。コネクタを再接続して書き込みを許可してください")
+			return nil, struct{}{}, errWriteScopeRequired
 		}
 		_, err := service.DeleteEvent(ctx, connect.NewRequest(&nazobuv1.DeleteEventRequest{EventId: in.EventID}))
 		return nil, struct{}{}, err
@@ -519,7 +521,7 @@ func linkEventSpoilerChannelTool(events nazobuv1connect.EventServiceHandler) mcp
 	return func(ctx context.Context, _ *mcp.CallToolRequest, in linkEventSpoilerChannelInput) (*mcp.CallToolResult, linkEventSpoilerChannelOutput, error) {
 		var out linkEventSpoilerChannelOutput
 		if !oauth.HasScope(ctx, oauth.ScopeWrite) {
-			return nil, out, errors.New("このアクセストークンには write スコープがありません。コネクタを再接続して書き込みを許可してください")
+			return nil, out, errWriteScopeRequired
 		}
 		res, err := events.LinkEventSpoilerChannel(ctx, connect.NewRequest(&nazobuv1.LinkEventSpoilerChannelRequest{EventId: in.EventID, DiscordChannel: in.DiscordChannel}))
 		if err != nil {

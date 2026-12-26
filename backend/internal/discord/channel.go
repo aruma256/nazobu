@@ -166,7 +166,7 @@ func (c *Client) GrantMembersView(ctx context.Context, channelID string, memberI
 	}
 	existing := make(map[string]permissionOverwrite, len(channel.PermissionOverwrites))
 	for _, overwrite := range channel.PermissionOverwrites {
-		if overwrite.Type == 1 {
+		if overwrite.Type == overwriteTypeMember {
 			existing[overwrite.ID] = overwrite
 		}
 	}
@@ -174,7 +174,7 @@ func (c *Client) GrantMembersView(ctx context.Context, channelID string, memberI
 	for _, memberID := range members {
 		overwrite := existing[memberID]
 		overwrite.ID = memberID
-		overwrite.Type = 1
+		overwrite.Type = overwriteTypeMember
 		allow, err := permissionInt(overwrite.Allow)
 		if err != nil {
 			return fmt.Errorf("Discord allow permission の解析に失敗: %w", err)
@@ -306,7 +306,7 @@ func (c *Client) ValidateSpoilerChannel(ctx context.Context, channelID string) e
 	if err := c.doJSON(ctx, http.MethodGet, "/channels/"+url.PathEscape(channelID), nil, &channel); err != nil {
 		return err
 	}
-	if channel.ID != channelID || channel.GuildID != c.guildID || channel.Type != 0 {
+	if channel.ID != channelID || channel.GuildID != c.guildID || channel.Type != channelTypeGuildText {
 		return fmt.Errorf("設定済み Discord サーバーのテキストチャンネルを指定してください")
 	}
 	return nil
