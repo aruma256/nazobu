@@ -7,21 +7,29 @@ package queries
 
 import (
 	"context"
+	"time"
 )
 
 const createUserIdentity = `-- name: CreateUserIdentity :exec
 INSERT INTO user_identities (user_id, provider, subject, created_at, updated_at)
-VALUES (?, ?, ?, NOW(6), NOW(6))
+VALUES (?, ?, ?, ?, ?)
 `
 
 type CreateUserIdentityParams struct {
 	UserID   string
 	Provider string
 	Subject  string
+	Now      time.Time
 }
 
 func (q *Queries) CreateUserIdentity(ctx context.Context, arg CreateUserIdentityParams) error {
-	_, err := q.db.ExecContext(ctx, createUserIdentity, arg.UserID, arg.Provider, arg.Subject)
+	_, err := q.db.ExecContext(ctx, createUserIdentity,
+		arg.UserID,
+		arg.Provider,
+		arg.Subject,
+		arg.Now,
+		arg.Now,
+	)
 	return err
 }
 

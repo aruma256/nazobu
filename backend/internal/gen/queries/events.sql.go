@@ -25,7 +25,7 @@ func (q *Queries) CountEventByID(ctx context.Context, id string) (int64, error) 
 
 const createEvent = `-- name: CreateEvent :exec
 INSERT INTO events (id, title, url, catchphrase, image_url, doors_open_minutes_before, entry_deadline_minutes_before, expected_duration_minutes, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6))
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateEventParams struct {
@@ -37,6 +37,7 @@ type CreateEventParams struct {
 	DoorsOpenMinutesBefore     sql.NullInt32
 	EntryDeadlineMinutesBefore sql.NullInt32
 	ExpectedDurationMinutes    int32
+	Now                        time.Time
 }
 
 func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) error {
@@ -49,6 +50,8 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) error 
 		arg.DoorsOpenMinutesBefore,
 		arg.EntryDeadlineMinutesBefore,
 		arg.ExpectedDurationMinutes,
+		arg.Now,
+		arg.Now,
 	)
 	return err
 }
@@ -212,17 +215,18 @@ func (q *Queries) ListEvents(ctx context.Context) ([]ListEventsRow, error) {
 
 const setEventDiscordSpoilerChannelID = `-- name: SetEventDiscordSpoilerChannelID :execrows
 UPDATE events
-SET discord_spoiler_channel_id = ?, updated_at = NOW(6)
+SET discord_spoiler_channel_id = ?, updated_at = ?
 WHERE id = ? AND discord_spoiler_channel_id IS NULL
 `
 
 type SetEventDiscordSpoilerChannelIDParams struct {
 	DiscordSpoilerChannelID sql.NullString
+	Now                     time.Time
 	ID                      string
 }
 
 func (q *Queries) SetEventDiscordSpoilerChannelID(ctx context.Context, arg SetEventDiscordSpoilerChannelIDParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, setEventDiscordSpoilerChannelID, arg.DiscordSpoilerChannelID, arg.ID)
+	result, err := q.db.ExecContext(ctx, setEventDiscordSpoilerChannelID, arg.DiscordSpoilerChannelID, arg.Now, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -238,7 +242,7 @@ SET title = ?,
     doors_open_minutes_before = ?,
     entry_deadline_minutes_before = ?,
     expected_duration_minutes = ?,
-    updated_at = NOW(6)
+    updated_at = ?
 WHERE id = ?
 `
 
@@ -250,6 +254,7 @@ type UpdateEventParams struct {
 	DoorsOpenMinutesBefore     sql.NullInt32
 	EntryDeadlineMinutesBefore sql.NullInt32
 	ExpectedDurationMinutes    int32
+	Now                        time.Time
 	ID                         string
 }
 
@@ -262,6 +267,7 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) error 
 		arg.DoorsOpenMinutesBefore,
 		arg.EntryDeadlineMinutesBefore,
 		arg.ExpectedDurationMinutes,
+		arg.Now,
 		arg.ID,
 	)
 	return err

@@ -14,7 +14,7 @@ import (
 )
 
 func TestIntegrationDeleteTicket(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
 	event := createTestEvent(t, db, "公演")
@@ -40,7 +40,7 @@ func TestIntegrationDeleteTicket(t *testing.T) {
 }
 
 func TestIntegrationDeleteEvent(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	events, tickets := newEventService(db), newTicketService(db)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
@@ -67,10 +67,10 @@ func TestIntegrationDeleteEvent(t *testing.T) {
 }
 
 func TestIntegrationDeleteTicketRollback(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	ticket := createTestTicket(t, db, createTestEvent(t, db, "公演"), payer, "2026-08-01T14:00:00+09:00", payer)
-	if _, err := db.Exec("CREATE TRIGGER reject_deletion BEFORE DELETE ON tickets FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '削除失敗テスト'"); err != nil {
+	if _, err := db.Exec("CREATE TRIGGER reject_deletion BEFORE DELETE ON tickets BEGIN SELECT RAISE(ABORT, '削除失敗テスト'); END"); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {

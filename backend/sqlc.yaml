@@ -1,7 +1,7 @@
 version: "2"
 sql:
-  - engine: "mysql"
-    schema: "sql/schema.sql"
+  - engine: "sqlite"
+    schema: "internal/db/migrations"
     queries: "sql/queries"
     gen:
       go:
@@ -12,3 +12,9 @@ sql:
         emit_json_tags: false
         emit_pointers_for_null_types: false
         emit_exact_table_names: false
+        overrides:
+          - db_type: "INT"
+            go_type: "int32"
+          - db_type: "INT"
+            nullable: true
+            go_type: "database/sql.NullInt32"

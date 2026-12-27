@@ -59,7 +59,7 @@ func linkedChannel(t *testing.T, db *sql.DB, eventID string) string {
 }
 
 func TestIntegrationLinkEventSpoilerChannel(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
 	member := createTestUser(t, db, "member", auth.RoleMember)
 	event := createTestEvent(t, db, "公演")
@@ -121,7 +121,7 @@ func TestIntegrationLinkEventSpoilerChannel(t *testing.T) {
 }
 
 func TestIntegrationJoinEventSpoilerChannel(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	member := createTestUser(t, db, "公演に参加していない人", auth.RoleMember)
 	unlinked := createTestUser(t, db, "Discord 未連携の人", auth.RoleMember)
 	createTestDiscordIdentity(t, db, member, "discord-self")

@@ -39,14 +39,15 @@ type Querier interface {
 	GetOAuthAuthorizationCodeByHash(ctx context.Context, codeHash string) (GetOAuthAuthorizationCodeByHashRow, error)
 	GetOAuthTokenByRefreshTokenHash(ctx context.Context, refreshTokenHash string) (GetOAuthTokenByRefreshTokenHashRow, error)
 	GetOAuthTokenUserByAccessTokenHash(ctx context.Context, accessTokenHash string) (GetOAuthTokenUserByAccessTokenHashRow, error)
+	GetRecruitment(ctx context.Context, id string) (GetRecruitmentRow, error)
 	GetRecruitmentCreatedBySubject(ctx context.Context, id string) (string, error)
-	GetRecruitmentForUpdate(ctx context.Context, id string) (GetRecruitmentForUpdateRow, error)
 	GetSessionUserByTokenHash(ctx context.Context, tokenHash string) (GetSessionUserByTokenHashRow, error)
 	GetTicketByID(ctx context.Context, id string) (GetTicketByIDRow, error)
+	GetTicketPurchasedBy(ctx context.Context, id string) (string, error)
 	GetUserIDByIdentity(ctx context.Context, arg GetUserIDByIdentityParams) (string, error)
 	ListEventTicketsByEventIDs(ctx context.Context, eventIds []string) ([]ListEventTicketsByEventIDsRow, error)
 	ListEvents(ctx context.Context) ([]ListEventsRow, error)
-	// MySQL に BOOLEAN 型がないため CAST で UNSIGNED に固定し、sqlc に NullBool 推論させずに int64 で受ける。
+	// SQLite に BOOLEAN 型がないため CAST で INTEGER に固定し、sqlc に NullBool 推論させずに int64 で受ける。
 	ListMyMonthlyTicketsByUserID(ctx context.Context, arg ListMyMonthlyTicketsByUserIDParams) ([]ListMyMonthlyTicketsByUserIDRow, error)
 	ListNotifiableDiscordSubjectsByTicketIDs(ctx context.Context, ticketIds []string) ([]ListNotifiableDiscordSubjectsByTicketIDsRow, error)
 	ListRecruitmentParticipantSubjects(ctx context.Context, recruitmentID string) ([]string, error)
@@ -61,7 +62,6 @@ type Querier interface {
 	ListUnsettledTicketsByUserID(ctx context.Context, arg ListUnsettledTicketsByUserIDParams) ([]ListUnsettledTicketsByUserIDRow, error)
 	ListUpcomingTicketsByUserID(ctx context.Context, arg ListUpcomingTicketsByUserIDParams) ([]ListUpcomingTicketsByUserIDRow, error)
 	ListUsers(ctx context.Context) ([]ListUsersRow, error)
-	LockTicketForDeletion(ctx context.Context, id string) (string, error)
 	MarkTicketMeetingNotified(ctx context.Context, arg MarkTicketMeetingNotifiedParams) error
 	MarkTicketParticipantSettled(ctx context.Context, arg MarkTicketParticipantSettledParams) error
 	MarkTicketParticipantUnsettled(ctx context.Context, arg MarkTicketParticipantUnsettledParams) error

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/aruma256/nazobu/backend/internal/auth"
 	"github.com/aruma256/nazobu/backend/internal/config"
@@ -30,7 +31,7 @@ var setRoleCmd = &cobra.Command{
 		}
 
 		cfg := config.Load()
-		conn, err := db.Open(cfg.DB)
+		conn, err := db.Open(cfg.DBPath)
 		if err != nil {
 			return err
 		}
@@ -53,6 +54,7 @@ var setRoleCmd = &cobra.Command{
 		if err := q.UpdateUserRole(ctx, queries.UpdateUserRoleParams{
 			Role: setRoleRole,
 			ID:   userID,
+			Now:  time.Now(),
 		}); err != nil {
 			return fmt.Errorf("role の更新に失敗: %w", err)
 		}

@@ -289,7 +289,7 @@ func TestHandleDiscordCallbackBadRequest(t *testing.T) {
 }
 
 func TestIntegrationDiscordLogin(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	srv, discord := newLoginTestServer(t, db)
 	registered, err := auth.RegisterUser(context.Background(), db, auth.ProviderDiscord, testDiscordUserID, auth.UserProfile{DisplayName: "仮の名前"})
 	if err != nil {
@@ -345,7 +345,7 @@ func TestIntegrationDiscordLogin(t *testing.T) {
 }
 
 func TestIntegrationDiscordLoginOverHTTP(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	srv, _ := newLoginTestServer(t, db)
 	srv.cfg.CookieSecure = false
 	if _, err := auth.RegisterUser(context.Background(), db, auth.ProviderDiscord, testDiscordUserID, auth.UserProfile{DisplayName: "alice"}); err != nil {
@@ -365,7 +365,7 @@ func TestIntegrationDiscordLoginOverHTTP(t *testing.T) {
 }
 
 func TestIntegrationDiscordLoginRejected(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	srv, discord := newLoginTestServer(t, db)
 
 	unregistered := finishLogin(t, srv, startLogin(t, srv, "/auth/discord/login?next=/tickets/abc"))
@@ -399,7 +399,7 @@ func TestIntegrationDiscordLoginRejected(t *testing.T) {
 }
 
 func TestIntegrationDiscordCallbackIgnoresTamperedNextCookie(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	srv, _ := newLoginTestServer(t, db)
 	if _, err := auth.RegisterUser(context.Background(), db, auth.ProviderDiscord, testDiscordUserID, auth.UserProfile{DisplayName: "alice"}); err != nil {
 		t.Fatal(err)

@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
-	"github.com/go-sql-driver/mysql"
 
 	"github.com/aruma256/nazobu/backend/internal/auth"
+	"github.com/aruma256/nazobu/backend/internal/db"
 	nazobuv1 "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1"
 	"github.com/aruma256/nazobu/backend/internal/logging"
 )
@@ -29,8 +29,7 @@ func (s *eventService) DeleteEvent(ctx context.Context, req *connect.Request[naz
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("event_id は必須"))
 	}
 	count, err := s.q.DeleteEvent(ctx, eventID)
-	var mysqlErr *mysql.MySQLError
-	if errors.As(err, &mysqlErr) && mysqlErr.Number == mysqlErrRowIsReferenced {
+	if db.IsForeignKeyViolation(err) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("チケットが残っている公演は削除できません。先にチケットを削除してください"))
 	}
 	if err != nil {
@@ -59,7 +58,7 @@ func (s *ticketService) DeleteTicket(ctx context.Context, req *connect.Request[n
 	}
 	defer func() { _ = tx.Rollback() }()
 	qtx := s.q.WithTx(tx)
-	purchasedBy, err := qtx.LockTicketForDeletion(ctx, ticketID)
+	purchasedBy, err := qtx.GetTicketPurchasedBy(ctx, ticketID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("指定されたチケットは存在しません"))
 	}

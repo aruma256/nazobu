@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestIntegrationListAndGetEvents(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newEventService(db)
 	aliceID := createTestUser(t, db, "alice", auth.RoleMember)
 	bobID := createTestUser(t, db, "bob", auth.RoleMember)
@@ -36,6 +37,7 @@ func TestIntegrationListAndGetEvents(t *testing.T) {
 		DoorsOpenMinutesBefore:     sql.NullInt32{Int32: 30, Valid: true},
 		EntryDeadlineMinutesBefore: sql.NullInt32{Int32: 0, Valid: true},
 		ExpectedDurationMinutes:    90,
+		Now:                        time.Now(),
 	}); err != nil {
 		t.Fatal(err)
 	}

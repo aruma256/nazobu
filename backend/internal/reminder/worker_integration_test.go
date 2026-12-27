@@ -44,7 +44,7 @@ type workerEnv struct {
 
 func newWorkerEnv(t *testing.T) *workerEnv {
 	t.Helper()
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	poster := &fakePoster{}
 	return &workerEnv{
 		db:     db,
@@ -69,12 +69,14 @@ func (e *workerEnv) createTicket(t *testing.T, startAt time.Time, meetingAt sql.
 	eventID := id.New()
 	if err := e.q.CreateEvent(ctx, queries.CreateEventParams{
 		ID: eventID, Title: "公演", Url: "https://example.com/" + eventID, ExpectedDurationMinutes: 120,
+		Now: time.Now(),
 	}); err != nil {
 		t.Fatalf("event 作成に失敗: %v", err)
 	}
 	ticketID := id.New()
 	if err := e.q.CreateTicket(ctx, queries.CreateTicketParams{
 		ID: ticketID, EventID: eventID, StartAt: startAt, MeetingAt: meetingAt, MaxParticipants: 4, PurchasedBy: purchasedBy,
+		Now: time.Now(),
 	}); err != nil {
 		t.Fatalf("ticket 作成に失敗: %v", err)
 	}
@@ -86,7 +88,7 @@ func (e *workerEnv) createTicket(t *testing.T, startAt time.Time, meetingAt sql.
 
 func (e *workerEnv) addParticipant(t *testing.T, ticketID, userID string) {
 	t.Helper()
-	if err := e.q.CreateTicketParticipant(context.Background(), queries.CreateTicketParticipantParams{TicketID: ticketID, UserID: userID}); err != nil {
+	if err := e.q.CreateTicketParticipant(context.Background(), queries.CreateTicketParticipantParams{TicketID: ticketID, UserID: userID, Now: time.Now()}); err != nil {
 		t.Fatalf("参加者作成に失敗: %v", err)
 	}
 }

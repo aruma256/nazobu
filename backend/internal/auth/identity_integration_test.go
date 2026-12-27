@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/aruma256/nazobu/backend/internal/gen/queries"
 	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
 
 func TestIntegrationRegisterAndLogin(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	ctx := context.Background()
 	const subject = "123456789012345678"
 
@@ -31,7 +32,7 @@ func TestIntegrationRegisterAndLogin(t *testing.T) {
 	}
 
 	q := queries.New(db)
-	if err := q.UpdateUserRole(ctx, queries.UpdateUserRoleParams{Role: RoleAdmin, ID: registered.ID}); err != nil {
+	if err := q.UpdateUserRole(ctx, queries.UpdateUserRoleParams{Role: RoleAdmin, ID: registered.ID, Now: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	loggedIn, err := LoginWithIdentity(ctx, db, ProviderDiscord, subject, UserProfile{DisplayName: "Discord の名前", AvatarURL: "https://example.com/a.png"})

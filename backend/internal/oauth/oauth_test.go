@@ -2,7 +2,6 @@ package oauth
 
 import (
 	"crypto/sha256"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -10,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/aruma256/nazobu/backend/internal/testdb"
 )
 
 func testChallenge(verifier string) string {
@@ -213,10 +214,7 @@ func TestBuildRedirectURL(t *testing.T) {
 }
 
 func TestRequireBearerDatabaseFailureIsNotInvalidToken(t *testing.T) {
-	db, err := sql.Open("mysql", "unused@tcp(127.0.0.1:1)/unused")
-	if err != nil {
-		t.Fatalf("sql.Open: %v", err)
-	}
+	db := testdb.Open(t)
 	if err := db.Close(); err != nil {
 		t.Fatalf("db.Close: %v", err)
 	}

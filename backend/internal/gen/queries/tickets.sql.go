@@ -41,7 +41,7 @@ func (q *Queries) CountTicketParticipantsByTicketID(ctx context.Context, ticketI
 
 const createTicket = `-- name: CreateTicket :exec
 INSERT INTO tickets (id, event_id, start_at, meeting_at, price_per_person, max_participants, unregistered_participants_count, purchased_by, meeting_place, memo, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6))
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateTicketParams struct {
@@ -55,6 +55,7 @@ type CreateTicketParams struct {
 	PurchasedBy                   string
 	MeetingPlace                  string
 	Memo                          string
+	Now                           time.Time
 }
 
 func (q *Queries) CreateTicket(ctx context.Context, arg CreateTicketParams) error {
@@ -69,22 +70,25 @@ func (q *Queries) CreateTicket(ctx context.Context, arg CreateTicketParams) erro
 		arg.PurchasedBy,
 		arg.MeetingPlace,
 		arg.Memo,
+		arg.Now,
+		arg.Now,
 	)
 	return err
 }
 
 const createTicketParticipant = `-- name: CreateTicketParticipant :exec
 INSERT INTO ticket_participants (ticket_id, user_id, created_at)
-VALUES (?, ?, NOW(6))
+VALUES (?, ?, ?)
 `
 
 type CreateTicketParticipantParams struct {
 	TicketID string
 	UserID   string
+	Now      time.Time
 }
 
 func (q *Queries) CreateTicketParticipant(ctx context.Context, arg CreateTicketParticipantParams) error {
-	_, err := q.db.ExecContext(ctx, createTicketParticipant, arg.TicketID, arg.UserID)
+	_, err := q.db.ExecContext(ctx, createTicketParticipant, arg.TicketID, arg.UserID, arg.Now)
 	return err
 }
 
@@ -182,6 +186,17 @@ func (q *Queries) GetTicketByID(ctx context.Context, id string) (GetTicketByIDRo
 		&i.PurchaserName,
 	)
 	return i, err
+}
+
+const getTicketPurchasedBy = `-- name: GetTicketPurchasedBy :one
+SELECT purchased_by FROM tickets WHERE id = ?
+`
+
+func (q *Queries) GetTicketPurchasedBy(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getTicketPurchasedBy, id)
+	var purchased_by string
+	err := row.Scan(&purchased_by)
+	return purchased_by, err
 }
 
 const listTicketParticipantDiscordIdentities = `-- name: ListTicketParticipantDiscordIdentities :many
@@ -469,30 +484,20 @@ func (q *Queries) ListTicketsByIDs(ctx context.Context, ids []string) ([]ListTic
 	return items, nil
 }
 
-const lockTicketForDeletion = `-- name: LockTicketForDeletion :one
-SELECT purchased_by FROM tickets WHERE id = ? FOR UPDATE
-`
-
-func (q *Queries) LockTicketForDeletion(ctx context.Context, id string) (string, error) {
-	row := q.db.QueryRowContext(ctx, lockTicketForDeletion, id)
-	var purchased_by string
-	err := row.Scan(&purchased_by)
-	return purchased_by, err
-}
-
 const markTicketParticipantSettled = `-- name: MarkTicketParticipantSettled :exec
 UPDATE ticket_participants
-SET settled_at = NOW(6)
+SET settled_at = ?
 WHERE ticket_id = ? AND user_id = ?
 `
 
 type MarkTicketParticipantSettledParams struct {
+	Now      sql.NullTime
 	TicketID string
 	UserID   string
 }
 
 func (q *Queries) MarkTicketParticipantSettled(ctx context.Context, arg MarkTicketParticipantSettledParams) error {
-	_, err := q.db.ExecContext(ctx, markTicketParticipantSettled, arg.TicketID, arg.UserID)
+	_, err := q.db.ExecContext(ctx, markTicketParticipantSettled, arg.Now, arg.TicketID, arg.UserID)
 	return err
 }
 
@@ -522,7 +527,7 @@ SET start_at         = ?,
     meeting_place    = ?,
     memo             = ?,
     purchased_by     = ?,
-    updated_at       = NOW(6)
+    updated_at       = ?
 WHERE id = ?
 `
 
@@ -535,6 +540,7 @@ type UpdateTicketParams struct {
 	MeetingPlace                  string
 	Memo                          string
 	PurchasedBy                   string
+	Now                           time.Time
 	ID                            string
 }
 
@@ -548,6 +554,7 @@ func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) erro
 		arg.MeetingPlace,
 		arg.Memo,
 		arg.PurchasedBy,
+		arg.Now,
 		arg.ID,
 	)
 	return err

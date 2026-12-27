@@ -22,7 +22,7 @@ var registerUserCmd = &cobra.Command{
 	Short: "Discord ユーザーを事前登録する（ログインの許可と、ログイン前のメンションを可能にするため）",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg := config.Load()
-		conn, err := db.Open(cfg.DB)
+		conn, err := db.Open(cfg.DBPath)
 		if err != nil {
 			return err
 		}

@@ -46,7 +46,7 @@ type mcpEnv struct {
 
 func newMCPEnv(t *testing.T) *mcpEnv {
 	t.Helper()
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	manager := &fakeDiscordSpoilerChannelManager{configured: true}
 	oauthSrv := oauth.NewServer(db, http.DefaultClient, "https://nazobu.example.com", false)
 	handler := newMCPHandler(newMyPageService(db), newTicketService(db), newEventServiceWithDiscord(db, manager), newUserService(db))
@@ -87,6 +87,7 @@ func issueAccessToken(t *testing.T, db *sql.DB, userID, scope string) string {
 		AccessTokenExpiresAt:  time.Now().Add(time.Hour),
 		RefreshTokenHash:      sha256Hex(accessToken + "-refresh"),
 		RefreshTokenExpiresAt: time.Now().Add(time.Hour),
+		Now:                   time.Now(),
 	}); err != nil {
 		t.Fatalf("アクセストークン発行に失敗: %v", err)
 	}
@@ -230,11 +231,12 @@ func TestIntegrationMCPReadTools(t *testing.T) {
 		MaxParticipants:               4,
 		UnregisteredParticipantsCount: 1,
 		PurchasedBy:                   payer,
+		Now:                           time.Now(),
 	}); err != nil {
 		t.Fatal(err)
 	}
 	for _, userID := range []string{payer, member} {
-		if err := e.q.CreateTicketParticipant(context.Background(), queries.CreateTicketParticipantParams{TicketID: upcoming, UserID: userID}); err != nil {
+		if err := e.q.CreateTicketParticipant(context.Background(), queries.CreateTicketParticipantParams{TicketID: upcoming, UserID: userID, Now: time.Now()}); err != nil {
 			t.Fatal(err)
 		}
 	}

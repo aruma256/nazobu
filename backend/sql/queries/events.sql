@@ -10,7 +10,7 @@ WHERE id = ?;
 
 -- name: CreateEvent :exec
 INSERT INTO events (id, title, url, catchphrase, image_url, doors_open_minutes_before, entry_deadline_minutes_before, expected_duration_minutes, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6));
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, sqlc.arg('now'), sqlc.arg('now'));
 
 -- name: UpdateEvent :exec
 UPDATE events
@@ -21,7 +21,7 @@ SET title = ?,
     doors_open_minutes_before = ?,
     entry_deadline_minutes_before = ?,
     expected_duration_minutes = ?,
-    updated_at = NOW(6)
+    updated_at = sqlc.arg('now')
 WHERE id = ?;
 
 -- name: CountEventByID :one
@@ -29,7 +29,7 @@ SELECT COUNT(*) FROM events WHERE id = ?;
 
 -- name: SetEventDiscordSpoilerChannelID :execrows
 UPDATE events
-SET discord_spoiler_channel_id = ?, updated_at = NOW(6)
+SET discord_spoiler_channel_id = ?, updated_at = sqlc.arg('now')
 WHERE id = ? AND discord_spoiler_channel_id IS NULL;
 
 -- name: ListEventTicketsByEventIDs :many

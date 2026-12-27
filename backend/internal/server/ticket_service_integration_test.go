@@ -79,7 +79,7 @@ func validUpdateTicketRequest(ticketID, eventURL, purchasedBy string) *nazobuv1.
 }
 
 func TestIntegrationCreateTicket(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
@@ -140,7 +140,7 @@ func TestIntegrationCreateTicket(t *testing.T) {
 }
 
 func TestIntegrationListTickets(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	viewer := createTestUser(t, db, "viewer", auth.RoleMember)
@@ -162,7 +162,7 @@ func TestIntegrationListTickets(t *testing.T) {
 }
 
 func TestIntegrationTicketTextLimitsFitDatabase(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	userID := createTestUser(t, db, "user", auth.RoleMember)
 
@@ -223,7 +223,7 @@ var invalidEventFields = []struct {
 }
 
 func TestIntegrationCreateTicketRejectsInvalidInput(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	userID := createTestUser(t, db, "user", auth.RoleMember)
 	eventID := createTestEvent(t, db, "公演")
@@ -256,7 +256,7 @@ func TestIntegrationCreateTicketRejectsInvalidInput(t *testing.T) {
 }
 
 func TestIntegrationCreateTicketWithEvent(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
@@ -309,7 +309,7 @@ func TestIntegrationCreateTicketWithEvent(t *testing.T) {
 }
 
 func TestIntegrationCreateTicketWithEventRejectsInvalidInput(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	userID := createTestUser(t, db, "user", auth.RoleMember)
 
@@ -343,7 +343,7 @@ func TestIntegrationCreateTicketWithEventRejectsInvalidInput(t *testing.T) {
 }
 
 func TestIntegrationUpdateTicketWithEvent(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
@@ -405,7 +405,7 @@ func TestIntegrationUpdateTicketWithEvent(t *testing.T) {
 }
 
 func TestIntegrationUpdateTicketWithEventRejectsInvalidInput(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
@@ -442,7 +442,7 @@ func TestIntegrationUpdateTicketWithEventRejectsInvalidInput(t *testing.T) {
 }
 
 func TestIntegrationTicketAccessControl(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
@@ -503,7 +503,7 @@ func TestIntegrationTicketAccessControl(t *testing.T) {
 }
 
 func TestIntegrationEventURLUnique(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	userID := createTestUser(t, db, "user", auth.RoleMember)
 	const existingURL, ownURL = "https://example.com/existing", "https://example.com/own"
@@ -521,7 +521,7 @@ func TestIntegrationEventURLUnique(t *testing.T) {
 }
 
 func TestIntegrationTicketParticipantManagement(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	alice := createTestUser(t, db, "alice", auth.RoleMember)
@@ -572,7 +572,7 @@ func TestIntegrationTicketParticipantManagement(t *testing.T) {
 }
 
 func TestIntegrationUpdateTicketParticipantSettlement(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	alice := createTestUser(t, db, "alice", auth.RoleMember)
@@ -613,7 +613,7 @@ func TestIntegrationUpdateTicketParticipantSettlement(t *testing.T) {
 }
 
 func TestIntegrationEventImageFromOGTags(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newTicketService(db)
 	ogFetchFails := false
 	svc.httpClient = &http.Client{Transport: stubTransport(func(r *http.Request) (*http.Response, error) {

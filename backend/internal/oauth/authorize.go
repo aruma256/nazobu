@@ -179,6 +179,7 @@ func (s *Server) HandleAuthorizePost(w http.ResponseWriter, r *http.Request) {
 		Scope:         params.scope,
 		CodeChallenge: params.codeChallenge,
 		ExpiresAt:     s.now().Add(authorizationCodeTTL),
+		Now:           s.now(),
 	}); err != nil {
 		s.renderErrorPage(w, http.StatusInternalServerError, "認可コードの保存に失敗した")
 		return

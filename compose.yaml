@@ -1,10 +1,11 @@
 x-images:
   # 浮動タグ（node:26 など）だと NAS 上で最初に pull したイメージが使われ続けるため、パッチバージョンまで固定する
-  mysql: &mysql-image mirror.gcr.io/mysql:8.4.13 # .github/workflows/ci.yml の service container と揃える
+  mysql: &mysql-image mirror.gcr.io/mysql:8.4.13
   golang: &golang-image mirror.gcr.io/golang:1.27.5 # backend/go.mod の go ディレクティブと揃える
   node: &node-image mirror.gcr.io/node:26.15.1-bookworm-slim # .github/workflows/ci.yml の node-version と揃える
 
 services:
+  # SQLite への移行元。backend は import-mysql コマンドでだけ接続する
   mysql:
     image: *mysql-image
     environment:
@@ -23,33 +24,15 @@ services:
       retries: 30
       start_period: 30s
 
-  mysql-test:
-    image: *mysql-image
-    profiles:
-      - test
-    environment:
-      MYSQL_ROOT_PASSWORD: test
-    tmpfs:
-      - /var/lib/mysql
-    networks:
-      - db
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ptest"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-
   backend:
     image: *golang-image
     working_dir: /app
     command: >-
-      sh -c "go install github.com/sqldef/sqldef/v3/cmd/mysqldef@v3.12.0
-      && go run . migrate
+      sh -c "go run . migrate
       && go run . start"
     environment:
       HTTP_ADDR: ":8080"
-      SCHEMA_PATH: "sql/schema.sql"
+      DB_PATH: /data/nazobu.db
       FRONTEND_URL: "http://localhost:3000"
       COOKIE_SECURE: "false"
       DB_HOST: mysql
@@ -66,18 +49,11 @@ services:
       DISCORD_SPOILER_CATEGORY_ID: ${DISCORD_SPOILER_CATEGORY_ID:-}
       DISCORD_REMINDER_CHANNEL_ID: ${DISCORD_REMINDER_CHANNEL_ID:-}
       DISCORD_RECRUIT_CHANNEL_ID: ${DISCORD_RECRUIT_CHANNEL_ID:-}
-      TEST_DB_HOST: mysql-test
-      TEST_DB_PORT: "3306"
-      TEST_DB_USER: root
-      TEST_DB_PASSWORD: test
-      TEST_DB_NAME_PREFIX: nazobu_test
     ports:
       - "8080:8080"
-    depends_on:
-      mysql:
-        condition: service_healthy
     volumes:
       - ./backend:/app
+      - backend_data:/data
       - go_modules:/go/pkg/mod
       - go_build:/root/.cache/go-build
     networks:
@@ -140,6 +116,7 @@ networks:
 
 volumes:
   mysql_data:
+  backend_data:
   go_modules:
   go_build:
   frontend_node_modules:

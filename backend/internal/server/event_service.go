@@ -11,8 +11,8 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/go-sql-driver/mysql"
 
+	"github.com/aruma256/nazobu/backend/internal/db"
 	nazobuv1 "github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1"
 	"github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1/nazobuv1connect"
 	"github.com/aruma256/nazobu/backend/internal/gen/queries"
@@ -112,14 +112,8 @@ func (s *eventService) GetEvent(ctx context.Context, req *connect.Request[nazobu
 	return connect.NewResponse(&nazobuv1.GetEventResponse{Event: event}), nil
 }
 
-const (
-	mysqlErrDupEntry        = 1062
-	mysqlErrRowIsReferenced = 1451
-)
-
 func eventWriteError(err error, action string) error {
-	var mysqlErr *mysql.MySQLError
-	if errors.As(err, &mysqlErr) && mysqlErr.Number == mysqlErrDupEntry && strings.Contains(mysqlErr.Message, "uq_events_url") {
+	if db.IsUniqueViolation(err, "events.url") {
 		return connect.NewError(connect.CodeAlreadyExists, errors.New("同じ URL の公演がすでに登録されています。既存の公演にチケットを追加してください"))
 	}
 	return connect.NewError(connect.CodeInternal, fmt.Errorf("event の%sに失敗: %w", action, err))

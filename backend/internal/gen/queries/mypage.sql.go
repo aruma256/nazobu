@@ -13,13 +13,13 @@ import (
 
 const listMyMonthlyTicketsByUserID = `-- name: ListMyMonthlyTicketsByUserID :many
 SELECT t.id, e.title AS event_title, t.start_at,
-       CAST((tp.settled_at IS NOT NULL OR t.purchased_by = tp.user_id) AS UNSIGNED) AS settled
+       CAST((tp.settled_at IS NOT NULL OR t.purchased_by = tp.user_id) AS INTEGER) AS settled
 FROM ticket_participants tp
 JOIN tickets t ON t.id = tp.ticket_id
 JOIN events  e ON e.id = t.event_id
-WHERE tp.user_id  = ?
-  AND t.start_at >= ?
-  AND t.start_at <  ?
+WHERE tp.user_id  = ?1
+  AND t.start_at >= ?2
+  AND t.start_at <  ?3
 ORDER BY t.start_at ASC, t.id ASC
 `
 
@@ -36,7 +36,7 @@ type ListMyMonthlyTicketsByUserIDRow struct {
 	Settled    int64
 }
 
-// MySQL に BOOLEAN 型がないため CAST で UNSIGNED に固定し、sqlc に NullBool 推論させずに int64 で受ける。
+// SQLite に BOOLEAN 型がないため CAST で INTEGER に固定し、sqlc に NullBool 推論させずに int64 で受ける。
 func (q *Queries) ListMyMonthlyTicketsByUserID(ctx context.Context, arg ListMyMonthlyTicketsByUserIDParams) ([]ListMyMonthlyTicketsByUserIDRow, error) {
 	rows, err := q.db.QueryContext(ctx, listMyMonthlyTicketsByUserID, arg.UserID, arg.MonthStart, arg.NextMonthStart)
 	if err != nil {
@@ -77,8 +77,8 @@ SELECT t.id, t.event_id, e.title AS event_title, e.url AS event_url, e.catchphra
 FROM tickets t
 JOIN events e  ON e.id = t.event_id
 JOIN users  pu ON pu.id = t.purchased_by
-WHERE t.purchased_by = ?
-  AND t.start_at <= ?
+WHERE t.purchased_by = ?1
+  AND t.start_at <= ?2
   AND EXISTS (
     SELECT 1 FROM ticket_participants tp
     WHERE tp.ticket_id = t.id
@@ -165,10 +165,10 @@ FROM ticket_participants tp
 JOIN tickets t  ON t.id  = tp.ticket_id
 JOIN events  e  ON e.id  = t.event_id
 JOIN users   pu ON pu.id = t.purchased_by
-WHERE tp.user_id    = ?
+WHERE tp.user_id    = ?1
   AND tp.settled_at IS NULL
   AND t.purchased_by <> tp.user_id
-  AND t.start_at <= ?
+  AND t.start_at <= ?2
 ORDER BY t.start_at ASC, t.id ASC
 `
 
@@ -249,16 +249,16 @@ FROM ticket_participants tp
 JOIN tickets t ON t.id = tp.ticket_id
 JOIN events  e ON e.id = t.event_id
 JOIN users   pu ON pu.id = t.purchased_by
-WHERE tp.user_id  = ?
-  AND t.start_at >= ?
-  AND DATE_ADD(t.start_at, INTERVAL e.expected_duration_minutes MINUTE) >= ?
+WHERE tp.user_id  = ?1
+  AND t.start_at >= ?2
+  AND unixepoch(t.start_at) + e.expected_duration_minutes * 60 >= unixepoch(?3)
 ORDER BY t.start_at ASC, t.id ASC
 `
 
 type ListUpcomingTicketsByUserIDParams struct {
 	UserID     string
 	TodayStart time.Time
-	Now        time.Time
+	Now        any
 }
 
 type ListUpcomingTicketsByUserIDRow struct {

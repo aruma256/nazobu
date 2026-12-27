@@ -5,19 +5,10 @@ import "os"
 type Config struct {
 	HTTPAddr     string
 	FrontendURL  string
-	SchemaPath   string
 	CookieSecure bool
 	LogFile      string
-	DB           DBConfig
+	DBPath       string
 	Discord      DiscordConfig
-}
-
-type DBConfig struct {
-	Host     string
-	Port     string
-	User     string
-	Password string
-	Name     string
 }
 
 type DiscordConfig struct {
@@ -36,16 +27,9 @@ func Load() Config {
 	return Config{
 		HTTPAddr:     env("HTTP_ADDR", ":8080"),
 		FrontendURL:  env("FRONTEND_URL", "http://localhost:3000"),
-		SchemaPath:   env("SCHEMA_PATH", "sql/schema.sql"),
 		CookieSecure: env("COOKIE_SECURE", "false") == "true",
 		LogFile:      env("LOG_FILE", ""),
-		DB: DBConfig{
-			Host:     env("DB_HOST", "mysql"),
-			Port:     env("DB_PORT", "3306"),
-			User:     env("DB_USER", "nazobu"),
-			Password: env("DB_PASSWORD", ""),
-			Name:     env("DB_NAME", "nazobu"),
-		},
+		DBPath:       env("DB_PATH", "nazobu.db"),
 		Discord: DiscordConfig{
 			ClientID:          env("DISCORD_CLIENT_ID", ""),
 			ClientSecret:      env("DISCORD_CLIENT_SECRET", ""),

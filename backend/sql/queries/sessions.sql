@@ -1,6 +1,6 @@
 -- name: CreateSession :exec
 INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
-VALUES (?, ?, ?, ?, NOW(6));
+VALUES (?, ?, ?, ?, sqlc.arg('now'));
 
 -- name: GetSessionUserByTokenHash :one
 SELECT u.id, u.display_name, u.avatar_url, u.role, s.expires_at

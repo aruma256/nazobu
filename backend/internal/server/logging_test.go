@@ -36,7 +36,7 @@ func TestRPCFailureLogPrivacy(t *testing.T) {
 }
 
 func TestIntegrationMutationLogs(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	userID := createTestUser(t, db, "private-display-name", auth.RoleMember)
 	svc := newTicketService(db)
 	msg := validCreateTicketRequest(createTestEvent(t, db, "private-event-title"), userID)

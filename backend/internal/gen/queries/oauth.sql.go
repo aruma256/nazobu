@@ -14,7 +14,7 @@ import (
 const createOAuthAuthorizationCode = `-- name: CreateOAuthAuthorizationCode :exec
 INSERT INTO oauth_authorization_codes
   (id, code_hash, user_id, client_id, redirect_uri, scope, code_challenge, expires_at, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6))
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateOAuthAuthorizationCodeParams struct {
@@ -26,6 +26,7 @@ type CreateOAuthAuthorizationCodeParams struct {
 	Scope         string
 	CodeChallenge string
 	ExpiresAt     time.Time
+	Now           time.Time
 }
 
 func (q *Queries) CreateOAuthAuthorizationCode(ctx context.Context, arg CreateOAuthAuthorizationCodeParams) error {
@@ -38,6 +39,7 @@ func (q *Queries) CreateOAuthAuthorizationCode(ctx context.Context, arg CreateOA
 		arg.Scope,
 		arg.CodeChallenge,
 		arg.ExpiresAt,
+		arg.Now,
 	)
 	return err
 }
@@ -48,7 +50,7 @@ INSERT INTO oauth_tokens
    access_token_hash, access_token_expires_at,
    refresh_token_hash, refresh_token_expires_at,
    created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6))
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateOAuthTokenParams struct {
@@ -60,6 +62,7 @@ type CreateOAuthTokenParams struct {
 	AccessTokenExpiresAt  time.Time
 	RefreshTokenHash      string
 	RefreshTokenExpiresAt time.Time
+	Now                   time.Time
 }
 
 func (q *Queries) CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenParams) error {
@@ -72,6 +75,8 @@ func (q *Queries) CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenPara
 		arg.AccessTokenExpiresAt,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.Now,
+		arg.Now,
 	)
 	return err
 }
@@ -190,13 +195,13 @@ func (q *Queries) GetOAuthTokenUserByAccessTokenHash(ctx context.Context, access
 
 const rotateOAuthToken = `-- name: RotateOAuthToken :execrows
 UPDATE oauth_tokens
-SET access_token_hash = ?,
-    access_token_expires_at = ?,
-    refresh_token_hash = ?,
-    refresh_token_expires_at = ?,
-    updated_at = NOW(6)
-WHERE id = ?
-  AND refresh_token_hash = ?
+SET access_token_hash = ?1,
+    access_token_expires_at = ?2,
+    refresh_token_hash = ?3,
+    refresh_token_expires_at = ?4,
+    updated_at = ?5
+WHERE id = ?6
+  AND refresh_token_hash = ?7
 `
 
 type RotateOAuthTokenParams struct {
@@ -204,6 +209,7 @@ type RotateOAuthTokenParams struct {
 	AccessTokenExpiresAt      time.Time
 	RefreshTokenHash          string
 	RefreshTokenExpiresAt     time.Time
+	Now                       time.Time
 	ID                        string
 	PresentedRefreshTokenHash string
 }
@@ -214,6 +220,7 @@ func (q *Queries) RotateOAuthToken(ctx context.Context, arg RotateOAuthTokenPara
 		arg.AccessTokenExpiresAt,
 		arg.RefreshTokenHash,
 		arg.RefreshTokenExpiresAt,
+		arg.Now,
 		arg.ID,
 		arg.PresentedRefreshTokenHash,
 	)

@@ -78,7 +78,7 @@ func (f *fakeDiscordSpoilerChannelManager) DeleteChannel(_ context.Context, chan
 }
 
 func TestIntegrationGrantTicketSpoilerChannelAccess(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	manager := &fakeDiscordSpoilerChannelManager{configured: true}
 	svc := newTicketServiceWithDiscord(db, manager)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
@@ -121,7 +121,7 @@ func TestIntegrationGrantTicketSpoilerChannelAccess(t *testing.T) {
 }
 
 func TestIntegrationGrantTicketSpoilerChannelAccessRejected(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	manager := &fakeDiscordSpoilerChannelManager{configured: true}
 	svc := newTicketServiceWithDiscord(db, manager)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
@@ -162,7 +162,7 @@ func TestIntegrationGrantTicketSpoilerChannelAccessRejected(t *testing.T) {
 }
 
 func TestIntegrationGrantTicketSpoilerChannelAccessDiscordFailure(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	admin := createTestUser(t, db, "admin", auth.RoleAdmin)
 	createTestDiscordIdentity(t, db, admin, "discord-admin")
 	linkTo := func(t *testing.T, eventID, channelID string) {
