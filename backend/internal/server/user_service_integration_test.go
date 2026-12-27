@@ -13,7 +13,7 @@ import (
 )
 
 func TestIntegrationGetMe(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newUserService(db)
 	for role, want := range map[string]nazobuv1.Role{
 		auth.RoleAdmin:  nazobuv1.Role_ROLE_ADMIN,
@@ -28,7 +28,7 @@ func TestIntegrationGetMe(t *testing.T) {
 }
 
 func TestIntegrationListUsers(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	bobID := createTestUser(t, db, "bob", auth.RoleAdmin)
 	aliceID := createTestUser(t, db, "alice", auth.RoleMember)
 
@@ -39,7 +39,7 @@ func TestIntegrationListUsers(t *testing.T) {
 }
 
 func TestIntegrationRegisterUser(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	svc := newUserService(db)
 	adminID := createTestUser(t, db, "admin", auth.RoleAdmin)
 	memberID := createTestUser(t, db, "member", auth.RoleMember)

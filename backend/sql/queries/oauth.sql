@@ -1,7 +1,7 @@
 -- name: CreateOAuthAuthorizationCode :exec
 INSERT INTO oauth_authorization_codes
   (id, code_hash, user_id, client_id, redirect_uri, scope, code_challenge, expires_at, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6));
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, sqlc.arg('now'));
 
 -- name: GetOAuthAuthorizationCodeByHash :one
 SELECT id, user_id, client_id, redirect_uri, scope, code_challenge, expires_at
@@ -17,7 +17,7 @@ INSERT INTO oauth_tokens
    access_token_hash, access_token_expires_at,
    refresh_token_hash, refresh_token_expires_at,
    created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6));
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, sqlc.arg('now'), sqlc.arg('now'));
 
 -- name: GetOAuthTokenUserByAccessTokenHash :one
 SELECT u.id, u.display_name, u.avatar_url, u.role,
@@ -37,7 +37,7 @@ SET access_token_hash = sqlc.arg('access_token_hash'),
     access_token_expires_at = sqlc.arg('access_token_expires_at'),
     refresh_token_hash = sqlc.arg('refresh_token_hash'),
     refresh_token_expires_at = sqlc.arg('refresh_token_expires_at'),
-    updated_at = NOW(6)
+    updated_at = sqlc.arg('now')
 WHERE id = sqlc.arg('id')
   AND refresh_token_hash = sqlc.arg('presented_refresh_token_hash');
 

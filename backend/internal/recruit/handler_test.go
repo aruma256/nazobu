@@ -201,7 +201,7 @@ func TestInvalidInteractionsReturnEphemeralMessage(t *testing.T) {
 }
 
 func TestIntegrationRecruit(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 
 	response := e.send(t, commandBody("100", "  @everyone 東京ミステリーサーカス\n1/10 14時  "))
@@ -251,7 +251,7 @@ func TestIntegrationRecruit(t *testing.T) {
 }
 
 func TestIntegrationSimultaneousJoin(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 	const users = 20
 	customIDs := []string{
@@ -288,7 +288,7 @@ func TestIntegrationSimultaneousJoin(t *testing.T) {
 }
 
 func TestIntegrationDatabaseFailure(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 	customID := e.recruit(t, "1", "公演").customID()
 	_ = db.Close()
@@ -303,7 +303,7 @@ func TestIntegrationDatabaseFailure(t *testing.T) {
 }
 
 func TestIntegrationPostFailure(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 	for name, poster := range map[string]*fakePoster{
 		"投稿先が未設定": {unconfigured: true},
@@ -323,7 +323,7 @@ func TestIntegrationPostFailure(t *testing.T) {
 }
 
 func TestIntegrationDelete(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
 	card := e.recruit(t, "100", "公演")
 	kept := e.recruit(t, "100", "残す公演")

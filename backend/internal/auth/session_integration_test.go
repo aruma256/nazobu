@@ -18,6 +18,7 @@ func createSessionTestUser(t *testing.T, db *sql.DB) string {
 	if err := queries.New(db).CreateUser(context.Background(), queries.CreateUserParams{
 		ID:          userID,
 		DisplayName: "session-test-user",
+		Now:         time.Now(),
 	}); err != nil {
 		t.Fatalf("user 作成に失敗: %v", err)
 	}
@@ -25,7 +26,7 @@ func createSessionTestUser(t *testing.T, db *sql.DB) string {
 }
 
 func TestIntegrationSessionLifecycle(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	ctx := context.Background()
 
 	userID := createSessionTestUser(t, db)
@@ -59,7 +60,7 @@ func TestIntegrationSessionLifecycle(t *testing.T) {
 }
 
 func TestIntegrationLookupOrExpireSessionExpired(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	ctx := context.Background()
 
 	userID := createSessionTestUser(t, db)
@@ -73,6 +74,7 @@ func TestIntegrationLookupOrExpireSessionExpired(t *testing.T) {
 		UserID:    userID,
 		TokenHash: hashToken(rawToken),
 		ExpiresAt: time.Now().Add(-time.Minute),
+		Now:       time.Now(),
 	}); err != nil {
 		t.Fatalf("session 作成に失敗: %v", err)
 	}

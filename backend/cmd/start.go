@@ -21,7 +21,7 @@ var startCmd = &cobra.Command{
 			}
 		}
 
-		conn, err := db.Open(cfg.DB)
+		conn, err := db.Open(cfg.DBPath)
 		if err != nil {
 			return err
 		}

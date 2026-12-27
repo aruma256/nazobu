@@ -105,6 +105,7 @@ func (s *Server) handleAuthorizationCodeGrant(w http.ResponseWriter, r *http.Req
 		AccessTokenExpiresAt:  s.now().Add(accessTokenTTL),
 		RefreshTokenHash:      hashToken(refreshToken),
 		RefreshTokenExpiresAt: s.now().Add(refreshTokenTTL),
+		Now:                   s.now(),
 	}); err != nil {
 		writeTokenError(w, http.StatusInternalServerError, "server_error", "トークンの保存に失敗")
 		return
@@ -159,6 +160,7 @@ func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request)
 		AccessTokenExpiresAt:      s.now().Add(accessTokenTTL),
 		RefreshTokenHash:          hashToken(newRefreshToken),
 		RefreshTokenExpiresAt:     s.now().Add(refreshTokenTTL),
+		Now:                       s.now(),
 	})
 	if err != nil {
 		writeTokenError(w, http.StatusInternalServerError, "server_error", "トークンの更新に失敗")

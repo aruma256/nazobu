@@ -97,7 +97,7 @@ type User struct {
 	ID                   string
 	DisplayName          string
 	AvatarUrl            sql.NullString
-	NotificationsEnabled bool
+	NotificationsEnabled int32
 	Role                 string
 	CreatedAt            time.Time
 	UpdatedAt            time.Time

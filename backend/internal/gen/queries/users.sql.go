@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+	"time"
 )
 
 const countUsersByIDs = `-- name: CountUsersByIDs :one
@@ -35,24 +36,31 @@ func (q *Queries) CountUsersByIDs(ctx context.Context, ids []string) (int64, err
 
 const createUser = `-- name: CreateUser :exec
 INSERT INTO users (id, display_name, avatar_url, created_at, updated_at)
-VALUES (?, ?, ?, NOW(6), NOW(6))
+VALUES (?, ?, ?, ?, ?)
 `
 
 type CreateUserParams struct {
 	ID          string
 	DisplayName string
 	AvatarUrl   sql.NullString
+	Now         time.Time
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.ExecContext(ctx, createUser, arg.ID, arg.DisplayName, arg.AvatarUrl)
+	_, err := q.db.ExecContext(ctx, createUser,
+		arg.ID,
+		arg.DisplayName,
+		arg.AvatarUrl,
+		arg.Now,
+		arg.Now,
+	)
 	return err
 }
 
 const listUsers = `-- name: ListUsers :many
 SELECT id, display_name
 FROM users
-ORDER BY display_name ASC, id ASC
+ORDER BY display_name COLLATE NOCASE ASC, id ASC
 `
 
 type ListUsersRow struct {
@@ -85,33 +93,40 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 
 const updateUserProfile = `-- name: UpdateUserProfile :exec
 UPDATE users
-SET display_name = ?, avatar_url = ?, updated_at = NOW(6)
+SET display_name = ?, avatar_url = ?, updated_at = ?
 WHERE id = ?
 `
 
 type UpdateUserProfileParams struct {
 	DisplayName string
 	AvatarUrl   sql.NullString
+	Now         time.Time
 	ID          string
 }
 
 func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) error {
-	_, err := q.db.ExecContext(ctx, updateUserProfile, arg.DisplayName, arg.AvatarUrl, arg.ID)
+	_, err := q.db.ExecContext(ctx, updateUserProfile,
+		arg.DisplayName,
+		arg.AvatarUrl,
+		arg.Now,
+		arg.ID,
+	)
 	return err
 }
 
 const updateUserRole = `-- name: UpdateUserRole :exec
 UPDATE users
-SET role = ?, updated_at = NOW(6)
+SET role = ?, updated_at = ?
 WHERE id = ?
 `
 
 type UpdateUserRoleParams struct {
 	Role string
+	Now  time.Time
 	ID   string
 }
 
 func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) error {
-	_, err := q.db.ExecContext(ctx, updateUserRole, arg.Role, arg.ID)
+	_, err := q.db.ExecContext(ctx, updateUserRole, arg.Role, arg.Now, arg.ID)
 	return err
 }

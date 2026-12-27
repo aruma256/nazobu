@@ -208,6 +208,7 @@ func (s *ticketService) CreateTicket(ctx context.Context, req *connect.Request[n
 		PurchasedBy:                   purchasedBy,
 		MeetingPlace:                  meetingPlace,
 		Memo:                          memo,
+		Now:                           time.Now(),
 	}); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("ticket の登録に失敗: %w", err))
 	}
@@ -216,6 +217,7 @@ func (s *ticketService) CreateTicket(ctx context.Context, req *connect.Request[n
 		if err := qtx.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{
 			TicketID: ticketID,
 			UserID:   uid,
+			Now:      time.Now(),
 		}); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("ticket_participants の登録に失敗: %w", err))
 		}
@@ -309,6 +311,7 @@ func (s *ticketService) CreateTicketWithEvent(ctx context.Context, req *connect.
 		DoorsOpenMinutesBefore:     event.doorsOpen,
 		EntryDeadlineMinutesBefore: event.entryDeadline,
 		ExpectedDurationMinutes:    event.expectedDuration,
+		Now:                        time.Now(),
 	}); err != nil {
 		return nil, eventWriteError(err, "登録")
 	}
@@ -323,6 +326,7 @@ func (s *ticketService) CreateTicketWithEvent(ctx context.Context, req *connect.
 		PurchasedBy:                   purchasedBy,
 		MeetingPlace:                  meetingPlace,
 		Memo:                          memo,
+		Now:                           time.Now(),
 	}); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("ticket の登録に失敗: %w", err))
 	}
@@ -330,6 +334,7 @@ func (s *ticketService) CreateTicketWithEvent(ctx context.Context, req *connect.
 		if err := qtx.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{
 			TicketID: ticketID,
 			UserID:   uid,
+			Now:      time.Now(),
 		}); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("ticket_participants の登録に失敗: %w", err))
 		}
@@ -451,6 +456,7 @@ func (s *ticketService) UpdateTicketWithEvent(ctx context.Context, req *connect.
 		DoorsOpenMinutesBefore:     event.doorsOpen,
 		EntryDeadlineMinutesBefore: event.entryDeadline,
 		ExpectedDurationMinutes:    event.expectedDuration,
+		Now:                        time.Now(),
 	}); err != nil {
 		return nil, eventWriteError(err, "更新")
 	}
@@ -464,6 +470,7 @@ func (s *ticketService) UpdateTicketWithEvent(ctx context.Context, req *connect.
 		MeetingPlace:                  meetingPlace,
 		Memo:                          memo,
 		PurchasedBy:                   purchasedBy,
+		Now:                           time.Now(),
 	}); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("ticket の更新に失敗: %w", err))
 	}
@@ -576,6 +583,7 @@ func (s *ticketService) AddTicketParticipants(ctx context.Context, req *connect.
 		if err := qtx.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{
 			TicketID: ticketID,
 			UserID:   uid,
+			Now:      time.Now(),
 		}); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("参加者の追加に失敗: %w", err))
 		}
@@ -678,6 +686,7 @@ func (s *ticketService) UpdateTicketParticipantSettlement(ctx context.Context, r
 		if err := s.q.MarkTicketParticipantSettled(ctx, queries.MarkTicketParticipantSettledParams{
 			TicketID: ticketID,
 			UserID:   userID,
+			Now:      sql.NullTime{Time: time.Now(), Valid: true},
 		}); err != nil {
 			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("精算済みの登録に失敗: %w", err))
 		}

@@ -2,14 +2,12 @@ services:
   mysql:
     restart: unless-stopped
     # 短い間隔だと mysqladmin の起動コストでアイドル時も CPU を消費し続ける。
-    # 初回チェックも interval 経過後なので、mysql を作り直すと backend の起動は約 60 秒遅れる。
     healthcheck:
       interval: 60s
 
   backend:
     command: >-
-      sh -c "go install github.com/sqldef/sqldef/v3/cmd/mysqldef@v3.12.0
-      && go run . migrate
+      sh -c "go run . migrate
       && go build -o /tmp/nazobu .
       && exec /tmp/nazobu start"
     environment:

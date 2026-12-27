@@ -29,13 +29,13 @@ func ticketIDs(tickets []*nazobuv1.Ticket) []string {
 
 func markSettled(t *testing.T, db *sql.DB, ticketID, userID string) {
 	t.Helper()
-	if err := queries.New(db).MarkTicketParticipantSettled(context.Background(), queries.MarkTicketParticipantSettledParams{TicketID: ticketID, UserID: userID}); err != nil {
+	if err := queries.New(db).MarkTicketParticipantSettled(context.Background(), queries.MarkTicketParticipantSettledParams{TicketID: ticketID, UserID: userID, Now: sql.NullTime{Time: time.Now(), Valid: true}}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestIntegrationUnsettledLists(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	mypage := newMyPageServiceAt(db, time.Date(2026, 7, 15, 12, 0, 0, 0, jst))
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)
@@ -77,7 +77,7 @@ func TestIntegrationUnsettledLists(t *testing.T) {
 }
 
 func TestIntegrationListMyUpcomingTickets(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	member := createTestUser(t, db, "member", auth.RoleMember)
 	other := createTestUser(t, db, "other", auth.RoleMember)
 	twoHourEvent := createTestEvent(t, db, "公演")
@@ -106,7 +106,7 @@ func TestIntegrationListMyUpcomingTickets(t *testing.T) {
 }
 
 func TestIntegrationListMonthlyTickets(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	mypage := newMyPageServiceAt(db, time.Date(2026, 7, 15, 12, 0, 0, 0, jst))
 	payer := createTestUser(t, db, "payer", auth.RoleMember)
 	member := createTestUser(t, db, "member", auth.RoleMember)

@@ -44,7 +44,7 @@ func TestEveryRPCRequiresSession(t *testing.T) {
 }
 
 func TestIntegrationLookupSessionUser(t *testing.T) {
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	ctx := context.Background()
 	userID := createTestUser(t, db, "user", auth.RoleMember)
 	token, err := auth.CreateSession(ctx, db, userID)

@@ -60,11 +60,11 @@ type flowEnv struct {
 
 func newFlowEnv(t *testing.T) *flowEnv {
 	t.Helper()
-	db := testdb.OpenTruncated(t)
+	db := testdb.Open(t)
 	ctx := context.Background()
 
 	userID := id.New()
-	if err := queries.New(db).CreateUser(ctx, queries.CreateUserParams{ID: userID, DisplayName: testUserName}); err != nil {
+	if err := queries.New(db).CreateUser(ctx, queries.CreateUserParams{ID: userID, DisplayName: testUserName, Now: time.Now()}); err != nil {
 		t.Fatalf("user 作成に失敗: %v", err)
 	}
 	sessionToken, err := auth.CreateSession(ctx, db, userID)

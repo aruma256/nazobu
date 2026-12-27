@@ -54,13 +54,13 @@ JOIN events  e ON e.id = t.event_id
 JOIN users   pu ON pu.id = t.purchased_by
 WHERE tp.user_id  = sqlc.arg('user_id')
   AND t.start_at >= sqlc.arg('today_start')
-  AND DATE_ADD(t.start_at, INTERVAL e.expected_duration_minutes MINUTE) >= sqlc.arg('now')
+  AND unixepoch(t.start_at) + e.expected_duration_minutes * 60 >= unixepoch(sqlc.arg('now'))
 ORDER BY t.start_at ASC, t.id ASC;
 
 -- name: ListMyMonthlyTicketsByUserID :many
--- MySQL に BOOLEAN 型がないため CAST で UNSIGNED に固定し、sqlc に NullBool 推論させずに int64 で受ける。
+-- SQLite に BOOLEAN 型がないため CAST で INTEGER に固定し、sqlc に NullBool 推論させずに int64 で受ける。
 SELECT t.id, e.title AS event_title, t.start_at,
-       CAST((tp.settled_at IS NOT NULL OR t.purchased_by = tp.user_id) AS UNSIGNED) AS settled
+       CAST((tp.settled_at IS NOT NULL OR t.purchased_by = tp.user_id) AS INTEGER) AS settled
 FROM ticket_participants tp
 JOIN tickets t ON t.id = tp.ticket_id
 JOIN events  e ON e.id = t.event_id

@@ -66,6 +66,7 @@ func RegisterUser(ctx context.Context, db *sql.DB, provider, subject string, pro
 		ID:          newUserID,
 		DisplayName: profile.DisplayName,
 		AvatarUrl:   avatarURL,
+		Now:         time.Now(),
 	}); err != nil {
 		return nil, err
 	}
@@ -73,6 +74,7 @@ func RegisterUser(ctx context.Context, db *sql.DB, provider, subject string, pro
 		UserID:   newUserID,
 		Provider: provider,
 		Subject:  subject,
+		Now:      time.Now(),
 	}); err != nil {
 		return nil, err
 	}
@@ -105,6 +107,7 @@ func LoginWithIdentity(ctx context.Context, db *sql.DB, provider, subject string
 		DisplayName: profile.DisplayName,
 		AvatarUrl:   avatarURL,
 		ID:          existingUserID,
+		Now:         time.Now(),
 	}); err != nil {
 		return nil, err
 	}
@@ -126,6 +129,7 @@ func CreateSession(ctx context.Context, db *sql.DB, userID string) (string, erro
 		UserID:    userID,
 		TokenHash: hashToken(rawToken),
 		ExpiresAt: time.Now().Add(SessionTTL),
+		Now:       time.Now(),
 	}); err != nil {
 		return "", err
 	}

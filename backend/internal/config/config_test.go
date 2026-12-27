@@ -4,8 +4,8 @@ import "testing"
 
 func TestLoadDefaults(t *testing.T) {
 	for _, key := range []string{
-		"HTTP_ADDR", "FRONTEND_URL", "SCHEMA_PATH", "COOKIE_SECURE", "LOG_FILE",
-		"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME",
+		"HTTP_ADDR", "FRONTEND_URL", "COOKIE_SECURE", "LOG_FILE",
+		"DB_PATH",
 		"DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URL",
 		"DISCORD_BOT_TOKEN", "DISCORD_PUBLIC_KEY", "DISCORD_GUILD_ID", "DISCORD_SPOILER_CATEGORY_ID",
 		"DISCORD_REMINDER_CHANNEL_ID", "DISCORD_RECRUIT_CHANNEL_ID",
@@ -16,8 +16,7 @@ func TestLoadDefaults(t *testing.T) {
 	want := Config{
 		HTTPAddr:    ":8080",
 		FrontendURL: "http://localhost:3000",
-		SchemaPath:  "sql/schema.sql",
-		DB:          DBConfig{Host: "mysql", Port: "3306", User: "nazobu", Name: "nazobu"},
+		DBPath:      "nazobu.db",
 		Discord:     DiscordConfig{RedirectURL: "http://localhost:3000/auth/discord/callback"},
 	}
 	if got := Load(); got != want {
@@ -29,14 +28,9 @@ func TestLoadOverridden(t *testing.T) {
 	for key, value := range map[string]string{
 		"HTTP_ADDR":                   ":9000",
 		"FRONTEND_URL":                "https://example.com",
-		"SCHEMA_PATH":                 "/etc/schema.sql",
 		"COOKIE_SECURE":               "true",
 		"LOG_FILE":                    "/var/log/backend.log",
-		"DB_HOST":                     "db.internal",
-		"DB_PORT":                     "13306",
-		"DB_USER":                     "alice",
-		"DB_PASSWORD":                 "s3cret",
-		"DB_NAME":                     "prod",
+		"DB_PATH":                     "/data/prod.db",
 		"DISCORD_CLIENT_ID":           "cid",
 		"DISCORD_CLIENT_SECRET":       "csecret",
 		"DISCORD_REDIRECT_URL":        "https://example.com/cb",
@@ -53,10 +47,9 @@ func TestLoadOverridden(t *testing.T) {
 	want := Config{
 		HTTPAddr:     ":9000",
 		FrontendURL:  "https://example.com",
-		SchemaPath:   "/etc/schema.sql",
 		CookieSecure: true,
 		LogFile:      "/var/log/backend.log",
-		DB:           DBConfig{Host: "db.internal", Port: "13306", User: "alice", Password: "s3cret", Name: "prod"},
+		DBPath:       "/data/prod.db",
 		Discord: DiscordConfig{
 			ClientID:          "cid",
 			ClientSecret:      "csecret",

@@ -171,6 +171,7 @@ func (h *Handler) createAndPost(ctx context.Context, recruitmentID, subject, mes
 	err := h.commitAfterDiscord(ctx, func(q *queries.Queries) error {
 		return q.CreateRecruitment(ctx, queries.CreateRecruitmentParams{
 			ID: recruitmentID, Message: message, CreatedBySubject: subject,
+			Now: time.Now(),
 		})
 	}, func() error {
 		var err error
@@ -203,8 +204,8 @@ func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) dis
 	)
 }
 
-func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject string) (queries.GetRecruitmentForUpdateRow, []string, error) {
-	var none queries.GetRecruitmentForUpdateRow
+func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject string) (queries.GetRecruitmentRow, []string, error) {
+	var none queries.GetRecruitmentRow
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
 		return none, nil, err
@@ -212,7 +213,7 @@ func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject 
 	defer func() { _ = tx.Rollback() }()
 	q := h.q.WithTx(tx)
 
-	recruitment, err := q.GetRecruitmentForUpdate(ctx, recruitmentID)
+	recruitment, err := q.GetRecruitment(ctx, recruitmentID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return none, nil, errRecruitmentNotFound
 	}
@@ -231,6 +232,7 @@ func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject 
 	} else {
 		err = q.CreateRecruitmentParticipant(ctx, queries.CreateRecruitmentParticipantParams{
 			RecruitmentID: recruitmentID, Subject: subject,
+			Now: time.Now(),
 		})
 		participants = append(participants, subject)
 	}
@@ -286,7 +288,7 @@ func (h *Handler) delete(ctx context.Context, recruitmentID, subject, channelID,
 
 func (h *Handler) deleteWithCard(ctx context.Context, recruitmentID, subject, channelID, messageID string) error {
 	return h.commitAfterDiscord(ctx, func(q *queries.Queries) error {
-		recruitment, err := q.GetRecruitmentForUpdate(ctx, recruitmentID)
+		recruitment, err := q.GetRecruitment(ctx, recruitmentID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errRecruitmentNotFound
 		}

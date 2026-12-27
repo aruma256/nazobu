@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -58,6 +59,7 @@ func (s *eventService) LinkEventSpoilerChannel(ctx context.Context, req *connect
 	if !event.DiscordSpoilerChannelID.Valid {
 		updated, err := s.q.SetEventDiscordSpoilerChannelID(ctx, queries.SetEventDiscordSpoilerChannelIDParams{
 			ID: eventID, DiscordSpoilerChannelID: sql.NullString{String: channelID, Valid: true},
+			Now: time.Now(),
 		})
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInternal, err)

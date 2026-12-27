@@ -100,6 +100,7 @@ func (s *ticketService) GrantTicketSpoilerChannelAccess(
 		updated, updateErr := s.q.SetEventDiscordSpoilerChannelID(ctx, queries.SetEventDiscordSpoilerChannelIDParams{
 			DiscordSpoilerChannelID: sql.NullString{String: channelID, Valid: true},
 			ID:                      ticket.EventID,
+			Now:                     time.Now(),
 		})
 		if updateErr != nil || updated != 1 {
 			deleteErr := s.spoilerChannelManager.DeleteChannel(ctx, channelID)

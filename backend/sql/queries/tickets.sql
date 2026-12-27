@@ -29,11 +29,11 @@ ORDER BY t.start_at DESC, t.id ASC;
 
 -- name: CreateTicket :exec
 INSERT INTO tickets (id, event_id, start_at, meeting_at, price_per_person, max_participants, unregistered_participants_count, purchased_by, meeting_place, memo, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6), NOW(6));
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, sqlc.arg('now'), sqlc.arg('now'));
 
 -- name: CreateTicketParticipant :exec
 INSERT INTO ticket_participants (ticket_id, user_id, created_at)
-VALUES (?, ?, NOW(6));
+VALUES (?, ?, sqlc.arg('now'));
 
 -- name: ListTicketParticipantNamesByTicketIDs :many
 SELECT tp.ticket_id,
@@ -88,7 +88,7 @@ SET start_at         = ?,
     meeting_place    = ?,
     memo             = ?,
     purchased_by     = ?,
-    updated_at       = NOW(6)
+    updated_at       = sqlc.arg('now')
 WHERE id = ?;
 
 -- name: DeleteTicketParticipant :exec
@@ -96,7 +96,7 @@ DELETE FROM ticket_participants WHERE ticket_id = ? AND user_id = ?;
 
 -- name: MarkTicketParticipantSettled :exec
 UPDATE ticket_participants
-SET settled_at = NOW(6)
+SET settled_at = sqlc.arg('now')
 WHERE ticket_id = ? AND user_id = ?;
 
 -- name: MarkTicketParticipantUnsettled :exec
@@ -110,8 +110,8 @@ SELECT COUNT(*) FROM ticket_participants WHERE ticket_id = ? AND user_id = ?;
 -- name: CountTicketParticipantsByTicketID :one
 SELECT COUNT(*) FROM ticket_participants WHERE ticket_id = ?;
 
--- name: LockTicketForDeletion :one
-SELECT purchased_by FROM tickets WHERE id = ? FOR UPDATE;
+-- name: GetTicketPurchasedBy :one
+SELECT purchased_by FROM tickets WHERE id = ?;
 
 -- name: DeleteTicketParticipants :exec
 DELETE FROM ticket_participants WHERE ticket_id = ?;

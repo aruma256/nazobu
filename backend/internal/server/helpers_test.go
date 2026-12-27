@@ -77,10 +77,10 @@ func createTestUser(t *testing.T, db *sql.DB, displayName, role string) string {
 	ctx := context.Background()
 	q := queries.New(db)
 	userID := id.New()
-	if err := q.CreateUser(ctx, queries.CreateUserParams{ID: userID, DisplayName: displayName}); err != nil {
+	if err := q.CreateUser(ctx, queries.CreateUserParams{ID: userID, DisplayName: displayName, Now: time.Now()}); err != nil {
 		t.Fatalf("user 作成に失敗: %v", err)
 	}
-	if err := q.UpdateUserRole(ctx, queries.UpdateUserRoleParams{Role: role, ID: userID}); err != nil {
+	if err := q.UpdateUserRole(ctx, queries.UpdateUserRoleParams{Role: role, ID: userID, Now: time.Now()}); err != nil {
 		t.Fatalf("role 更新に失敗: %v", err)
 	}
 	return userID
@@ -90,6 +90,7 @@ func createTestDiscordIdentity(t *testing.T, db *sql.DB, userID, subject string)
 	t.Helper()
 	if err := queries.New(db).CreateUserIdentity(context.Background(), queries.CreateUserIdentityParams{
 		UserID: userID, Provider: auth.ProviderDiscord, Subject: subject,
+		Now: time.Now(),
 	}); err != nil {
 		t.Fatalf("Discord identity 作成に失敗: %v", err)
 	}
@@ -103,6 +104,7 @@ func createTestEvent(t *testing.T, db *sql.DB, title string) string {
 		Title:                   title,
 		Url:                     "https://example.com/events/" + eventID,
 		ExpectedDurationMinutes: 120,
+		Now:                     time.Now(),
 	}); err != nil {
 		t.Fatalf("event 作成に失敗: %v", err)
 	}
@@ -127,11 +129,12 @@ func createTestTicket(t *testing.T, db *sql.DB, eventID, purchasedBy, startAt st
 		PricePerPerson:  3000,
 		MaxParticipants: testTicketCapacity,
 		PurchasedBy:     purchasedBy,
+		Now:             time.Now(),
 	}); err != nil {
 		t.Fatalf("ticket 作成に失敗: %v", err)
 	}
 	for _, userID := range participantIDs {
-		if err := q.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{TicketID: ticketID, UserID: userID}); err != nil {
+		if err := q.CreateTicketParticipant(ctx, queries.CreateTicketParticipantParams{TicketID: ticketID, UserID: userID, Now: time.Now()}); err != nil {
 			t.Fatalf("参加者作成に失敗: %v", err)
 		}
 	}

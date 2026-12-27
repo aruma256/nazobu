@@ -1,12 +1,11 @@
 -- name: CreateRecruitment :exec
 INSERT INTO recruitments (id, message, created_by_subject, created_at)
-VALUES (?, ?, ?, NOW(6));
+VALUES (?, ?, ?, sqlc.arg('now'));
 
--- name: GetRecruitmentForUpdate :one
+-- name: GetRecruitment :one
 SELECT id, message, created_by_subject
 FROM recruitments
-WHERE id = ?
-FOR UPDATE;
+WHERE id = ?;
 
 -- name: GetRecruitmentCreatedBySubject :one
 SELECT created_by_subject
@@ -21,7 +20,7 @@ ORDER BY created_at ASC, subject ASC;
 
 -- name: CreateRecruitmentParticipant :exec
 INSERT INTO recruitment_participants (recruitment_id, subject, created_at)
-VALUES (?, ?, NOW(6));
+VALUES (?, ?, sqlc.arg('now'));
 
 -- name: DeleteRecruitmentParticipant :exec
 DELETE FROM recruitment_participants

@@ -13,7 +13,7 @@ import (
 
 const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
-VALUES (?, ?, ?, ?, NOW(6))
+VALUES (?, ?, ?, ?, ?)
 `
 
 type CreateSessionParams struct {
@@ -21,6 +21,7 @@ type CreateSessionParams struct {
 	UserID    string
 	TokenHash string
 	ExpiresAt time.Time
+	Now       time.Time
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
@@ -29,6 +30,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 		arg.UserID,
 		arg.TokenHash,
 		arg.ExpiresAt,
+		arg.Now,
 	)
 	return err
 }
