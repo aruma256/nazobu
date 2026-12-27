@@ -1,29 +1,9 @@
 x-images:
   # 浮動タグ（node:26 など）だと NAS 上で最初に pull したイメージが使われ続けるため、パッチバージョンまで固定する
-  mysql: &mysql-image mirror.gcr.io/mysql:8.4.13
   golang: &golang-image mirror.gcr.io/golang:1.27.5 # backend/go.mod の go ディレクティブと揃える
   node: &node-image mirror.gcr.io/node:26.15.1-bookworm-slim # .github/workflows/ci.yml の node-version と揃える
 
 services:
-  # SQLite への移行元。backend は import-mysql コマンドでだけ接続する
-  mysql:
-    image: *mysql-image
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - db
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD}"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-
   backend:
     image: *golang-image
     working_dir: /app
@@ -36,11 +16,6 @@ services:
       BACKUP_DIR: /data/backup
       FRONTEND_URL: "http://localhost:3000"
       COOKIE_SECURE: "false"
-      DB_HOST: mysql
-      DB_PORT: "3306"
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_REDIRECT_URL: "http://localhost:3000/auth/discord/callback"
@@ -59,7 +34,6 @@ services:
       - go_build:/root/.cache/go-build
     networks:
       - app
-      - db
 
   frontend:
     image: *node-image
@@ -112,11 +86,8 @@ services:
 networks:
   edge:
   app:
-  db:
-    internal: true
 
 volumes:
-  mysql_data:
   go_modules:
   go_build:
   frontend_node_modules:

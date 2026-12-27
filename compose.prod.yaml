@@ -1,10 +1,4 @@
 services:
-  mysql:
-    restart: unless-stopped
-    # 短い間隔だと mysqladmin の起動コストでアイドル時も CPU を消費し続ける。
-    healthcheck:
-      interval: 60s
-
   backend:
     command: >-
       sh -c "go run . migrate
