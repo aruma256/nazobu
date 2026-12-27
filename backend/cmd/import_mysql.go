@@ -23,7 +23,7 @@ var importMySQLCmd = &cobra.Command{
 		}
 		defer func() { _ = source.Close() }()
 
-		target, err := db.Open(config.Load().DBPath)
+		target, err := db.OpenOrCreate(config.Load().DBPath)
 		if err != nil {
 			return err
 		}

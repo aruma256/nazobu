@@ -14,6 +14,8 @@ services:
       FRONTEND_URL: "https://nazobu.aruma256.dev"
       COOKIE_SECURE: "true"
       DISCORD_REDIRECT_URL: "https://nazobu.aruma256.dev/auth/discord/callback"
+      # data/ の置き忘れや mount の誤りに気づかず、空の DB で起動するのを防ぐ
+      DB_REQUIRE_EXISTING: "true"
       LOG_FILE: /var/log/nazobu/backend.log
     volumes:
       - backend_logs:/var/log/nazobu

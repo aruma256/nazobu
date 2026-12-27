@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -10,7 +11,7 @@ import (
 
 func openMigrated(t *testing.T) *sql.DB {
 	t.Helper()
-	conn, err := Open(filepath.Join(t.TempDir(), "a b?c.db"))
+	conn, err := OpenOrCreate(filepath.Join(t.TempDir(), "a b?c.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,6 +20,17 @@ func openMigrated(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	return conn
+}
+
+func TestOpenDoesNotCreateDatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing.db")
+	if conn, err := Open(path); err == nil {
+		_ = conn.Close()
+		t.Error("存在しない DB を開けてしまう")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("DB ファイルが作られた: %v", err)
+	}
 }
 
 func TestMigrateIsIdempotent(t *testing.T) {

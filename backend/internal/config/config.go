@@ -3,12 +3,13 @@ package config
 import "os"
 
 type Config struct {
-	HTTPAddr     string
-	FrontendURL  string
-	CookieSecure bool
-	LogFile      string
-	DBPath       string
-	Discord      DiscordConfig
+	HTTPAddr          string
+	FrontendURL       string
+	CookieSecure      bool
+	LogFile           string
+	DBPath            string
+	DBRequireExisting bool
+	Discord           DiscordConfig
 }
 
 type DiscordConfig struct {
@@ -25,11 +26,12 @@ type DiscordConfig struct {
 
 func Load() Config {
 	return Config{
-		HTTPAddr:     env("HTTP_ADDR", ":8080"),
-		FrontendURL:  env("FRONTEND_URL", "http://localhost:3000"),
-		CookieSecure: env("COOKIE_SECURE", "false") == "true",
-		LogFile:      env("LOG_FILE", ""),
-		DBPath:       env("DB_PATH", "nazobu.db"),
+		HTTPAddr:          env("HTTP_ADDR", ":8080"),
+		FrontendURL:       env("FRONTEND_URL", "http://localhost:3000"),
+		CookieSecure:      env("COOKIE_SECURE", "false") == "true",
+		LogFile:           env("LOG_FILE", ""),
+		DBPath:            env("DB_PATH", "nazobu.db"),
+		DBRequireExisting: env("DB_REQUIRE_EXISTING", "false") == "true",
 		Discord: DiscordConfig{
 			ClientID:          env("DISCORD_CLIENT_ID", ""),
 			ClientSecret:      env("DISCORD_CLIENT_SECRET", ""),

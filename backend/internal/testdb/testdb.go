@@ -11,7 +11,7 @@ import (
 
 func Open(t *testing.T) *sql.DB {
 	t.Helper()
-	conn, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
+	conn, err := db.OpenOrCreate(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("テスト DB を開けない: %v", err)
 	}
