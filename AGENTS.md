@@ -15,7 +15,8 @@
 
 - 構成: monorepo
 - backend: Go 1.27（cobra CLI + Connect/gRPC）
-- DB: SQLite（`modernc.org/sqlite`、cgo 不要）。接続設定は `backend/internal/db`。主キーは UUIDv7（TEXT、採番は `backend/internal/id`）
+- DB: SQLite（`modernc.org/sqlite`、cgo 不要）。ファイルはリポジトリ直下の `data/db/`（gitignore 済み、`./data` を bind mount）。接続設定は `backend/internal/db`。主キーは UUIDv7（TEXT、採番は `backend/internal/id`）
+- DB バックアップ: backend が `data/backup/` に日次とマイグレーション直前のコピーを作る（`backend/internal/backup`）。運用と復元は `docs/backup.md`
 - 日時: DB には UTC で保存する。現在時刻は SQL 側で取らず Go から渡す。JST は表示と日付境界の計算でのみ使う
 - DB マイグレーション: goose。`backend/internal/db/migrations/*.sql` に連番で追加し、適用済みのファイルは書き換えない
 - DB アクセス: sqlc（設定は `backend/sqlc.yaml`）。クエリは `backend/sql/queries/*.sql`、生成物は `backend/internal/gen/queries/`。schema はマイグレーションファイルを参照する。生成物もコミットする（compose では codegen を回さない）

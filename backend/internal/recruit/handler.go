@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -61,6 +62,9 @@ type poster interface {
 }
 
 type Handler struct {
+	// SQLite のロック待ちは順番待ちではなく、間隔を空けた再試行になる。
+	// 参加が集中すると待ちが handleTimeout を超えるため、先に並ばせる。
+	writeTurn sync.Mutex
 	db        *sql.DB
 	q         *queries.Queries
 	publicKey ed25519.PublicKey
@@ -152,6 +156,8 @@ func (h *Handler) create(ctx context.Context, subject, rawMessage string) discor
 }
 
 func (h *Handler) commitAfterDiscord(ctx context.Context, save func(q *queries.Queries) error, callDiscord func() error) error {
+	h.writeTurn.Lock()
+	defer h.writeTurn.Unlock()
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -206,6 +212,8 @@ func (h *Handler) toggle(ctx context.Context, recruitmentID, subject string) dis
 
 func (h *Handler) toggleParticipant(ctx context.Context, recruitmentID, subject string) (queries.GetRecruitmentRow, []string, error) {
 	var none queries.GetRecruitmentRow
+	h.writeTurn.Lock()
+	defer h.writeTurn.Unlock()
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
 		return none, nil, err
