@@ -5,7 +5,7 @@ import "testing"
 func TestLoadDefaults(t *testing.T) {
 	for _, key := range []string{
 		"HTTP_ADDR", "FRONTEND_URL", "COOKIE_SECURE", "LOG_FILE",
-		"DB_PATH", "DB_REQUIRE_EXISTING",
+		"DB_PATH", "DB_REQUIRE_EXISTING", "BACKUP_DIR",
 		"DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URL",
 		"DISCORD_BOT_TOKEN", "DISCORD_PUBLIC_KEY", "DISCORD_GUILD_ID", "DISCORD_SPOILER_CATEGORY_ID",
 		"DISCORD_REMINDER_CHANNEL_ID", "DISCORD_RECRUIT_CHANNEL_ID",
@@ -32,6 +32,7 @@ func TestLoadOverridden(t *testing.T) {
 		"LOG_FILE":                    "/var/log/backend.log",
 		"DB_PATH":                     "/data/prod.db",
 		"DB_REQUIRE_EXISTING":         "true",
+		"BACKUP_DIR":                  "/data/backup",
 		"DISCORD_CLIENT_ID":           "cid",
 		"DISCORD_CLIENT_SECRET":       "csecret",
 		"DISCORD_REDIRECT_URL":        "https://example.com/cb",
@@ -52,6 +53,7 @@ func TestLoadOverridden(t *testing.T) {
 		LogFile:           "/var/log/backend.log",
 		DBPath:            "/data/prod.db",
 		DBRequireExisting: true,
+		BackupDir:         "/data/backup",
 		Discord: DiscordConfig{
 			ClientID:          "cid",
 			ClientSecret:      "csecret",

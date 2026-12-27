@@ -9,6 +9,7 @@ type Config struct {
 	LogFile           string
 	DBPath            string
 	DBRequireExisting bool
+	BackupDir         string
 	Discord           DiscordConfig
 }
 
@@ -32,6 +33,7 @@ func Load() Config {
 		LogFile:           env("LOG_FILE", ""),
 		DBPath:            env("DB_PATH", "nazobu.db"),
 		DBRequireExisting: env("DB_REQUIRE_EXISTING", "false") == "true",
+		BackupDir:         env("BACKUP_DIR", ""),
 		Discord: DiscordConfig{
 			ClientID:          env("DISCORD_CLIENT_ID", ""),
 			ClientSecret:      env("DISCORD_CLIENT_SECRET", ""),

@@ -16,6 +16,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/aruma256/nazobu/backend/internal/auth"
+	"github.com/aruma256/nazobu/backend/internal/backup"
 	"github.com/aruma256/nazobu/backend/internal/config"
 	"github.com/aruma256/nazobu/backend/internal/discord"
 	"github.com/aruma256/nazobu/backend/internal/gen/nazobu/v1/nazobuv1connect"
@@ -114,6 +115,13 @@ func Run(ctx context.Context, cfg config.Config, dbc *sql.DB) error {
 		slog.InfoContext(ctx, "reminder worker started")
 	} else {
 		slog.InfoContext(ctx, "reminder worker disabled", "reason", "not_configured")
+	}
+
+	if cfg.BackupDir != "" {
+		go backup.NewStore(dbc, cfg.BackupDir).RunDaily(ctx)
+		slog.InfoContext(ctx, "backup worker started")
+	} else {
+		slog.InfoContext(ctx, "backup worker disabled", "reason", "not_configured")
 	}
 
 	errCh := make(chan error, 1)

@@ -76,6 +76,10 @@ func (m *Migrator) CurrentVersion(ctx context.Context) (int64, error) {
 	return m.provider.GetDBVersion(ctx)
 }
 
+func (m *Migrator) HasPending(ctx context.Context) (bool, error) {
+	return m.provider.HasPending(ctx)
+}
+
 func (m *Migrator) Up(ctx context.Context) error {
 	if _, err := m.provider.Up(ctx); err != nil {
 		return fmt.Errorf("マイグレーションの適用に失敗: %w", err)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/aruma256/nazobu/backend/internal/backup"
 	"github.com/aruma256/nazobu/backend/internal/config"
 	"github.com/aruma256/nazobu/backend/internal/db"
 	"github.com/spf13/cobra"
@@ -48,6 +49,15 @@ func migrate(ctx context.Context, cfg config.Config) (stage string, err error) {
 	}
 	if version == 0 && cfg.DBRequireExisting {
 		return "check_version", errDatabaseIsEmpty
+	}
+	pending, err := migrator.HasPending(ctx)
+	if err != nil {
+		return "check_version", err
+	}
+	if pending && version > 0 && cfg.BackupDir != "" {
+		if err := backup.NewStore(conn, cfg.BackupDir).CreateBeforeMigration(ctx, version); err != nil {
+			return "backup", err
+		}
 	}
 	return "apply", migrator.Up(ctx)
 }
