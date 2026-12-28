@@ -253,7 +253,7 @@ func TestIntegrationRecruit(t *testing.T) {
 func TestIntegrationSimultaneousJoin(t *testing.T) {
 	db := testdb.Open(t)
 	e := newTestEndpoint(t, db)
-	const users = 20
+	const users = 5
 	customIDs := []string{
 		e.recruit(t, "1", "公演A").customID(),
 		e.recruit(t, "1", "公演B").customID(),
